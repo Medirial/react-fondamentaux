@@ -1,14 +1,16 @@
-// Les props arrivent dans un objet unique. On le destructure directement dans la
-// signature, ce qui evite d'ecrire props.title et props.done partout dans le corps.
-// La valeur par defaut done = false s'applique si le parent oublie la prop.
+// L'affichage brut du booleen de l'etape precedente disparait. Un utilisateur ne
+// lit pas "true", il lit "Terminee": la donnee reste un booleen, seule sa
+// representation change ici.
 function TaskItem({ title, done = false }) {
   return (
     <li className="task-item">
       <span className="task-title">{title}</span>
-      {/* String(done) est temporaire. React n'affiche rien pour un booleen, donc
-          {done} tout seul donnerait une case vide et on croirait a un bug.
-          A l'etape suivante on remplacera cela par un vrai badge. */}
-      <span className="task-state">{String(done)}</span>
+      {/* Le ternaire est utilise deux fois: une fois pour choisir la classe CSS,
+          une fois pour choisir le texte. On ne peut pas ecrire un if ici, car
+          les accolades du JSX attendent une expression qui produit une valeur. */}
+      <span className={done ? 'badge badge-done' : 'badge badge-todo'}>
+        {done ? 'Terminee' : 'A faire'}
+      </span>
     </li>
   )
 }

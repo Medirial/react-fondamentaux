@@ -232,3 +232,74 @@ function TaskItem({ title, done = false, priority = 'normale' }) {
 
 Aucun appelant n'a besoin d'etre modifie: les trois `TaskItem` existants recevront la valeur par
 defaut. C'est l'interet d'une valeur par defaut declaree dans la destructuration.
+
+
+## 04 Rendu de listes, cles et rendu conditionnel
+
+### Le probleme
+
+Une liste de taches n'a pas une longueur connue a l'avance. Ecrire un `TaskItem` par tache est
+impossible des que les donnees viennent d'un tableau, d'un formulaire ou d'un serveur. Il faut
+produire du JSX a partir de donnees, et decider quoi afficher quand ce tableau est vide.
+
+### Le principe
+
+`map` transforme un tableau de donnees en tableau d'elements JSX, et React sait afficher un
+tableau d'elements. Chaque element produit par `map` doit porter une prop `key` stable et unique
+parmi ses freres. Cette cle permet a React d'associer un element d'un rendu a l'element
+correspondant du rendu suivant, et donc de savoir ce qui a bouge, disparu ou ete insere.
+
+Pour le conditionnel, deux formes suffisent. L'operateur `&&` affiche la partie droite quand la
+gauche est vraie. Le ternaire choisit entre deux valeurs, ce qui convient aussi bien a du texte
+qu'a un nom de classe.
+
+### Dans le projet
+
+`src/App.jsx` declare `initialTasks` au-dessus du composant, car ces donnees ne
+changent pas et n'ont donc pas a etre recreees a chaque rendu. Le rendu devient:
+
+```jsx
+{initialTasks.map((task) => (
+  <TaskItem key={task.id} title={task.title} done={task.done} />
+))}
+```
+
+La `key` est posee sur l'element retourne par `map`, pas a l'interieur de `TaskItem`. C'est ce
+niveau que React compare d'un rendu a l'autre.
+
+Le message de liste vide utilise `&&`, et `src/TaskItem.jsx` remplace l'affichage
+brut du booleen par deux ternaires, l'un pour la classe, l'autre pour le libelle:
+
+```jsx
+<span className={done ? 'badge badge-done' : 'badge badge-todo'}>
+  {done ? 'Terminee' : 'A faire'}
+</span>
+```
+
+`src/index.css` recoit `.badge`, `.badge-done`, `.badge-todo` et `.empty`.
+
+### Piege courant
+
+Ecrire `{tasks.length && <p>...</p>}` au lieu de `{tasks.length === 0 && ...}` affiche le
+nombre `0` a l'ecran quand le tableau est vide, car `0` n'est pas un booleen mais une valeur
+faussee que React sait afficher. Il faut tester explicitement une condition booleenne.
+
+Utiliser l'index de la boucle comme cle (`key={index}`) fonctionne tant que la liste ne bouge
+pas. Des qu'un element est insere ou supprime au milieu, les cles se decalent et React associe
+les mauvais elements entre eux, ce qui produit des etats internes melanges.
+
+### Exercice
+
+Afficher, sous la liste, le nombre de taches restant a faire, sans ajouter d'etat.
+
+Solution.
+
+```jsx
+<p className="task-count">
+  {initialTasks.filter((task) => !task.done).length} taches restantes
+</p>
+```
+
+Cette valeur se deduit entierement de `initialTasks`. La stocker dans une variable separee
+creerait un risque de desynchronisation avec la liste, alors que la recalculer a chaque rendu est
+sans consequence a cette echelle.
