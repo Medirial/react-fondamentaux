@@ -73,7 +73,32 @@ h1 {
   font-weight: 500;
 }
 
-.task-state {
+/* Les deux variantes ci-dessous partagent .badge et ne different que par la couleur:
+   une seule classe porte la forme, l'autre ne change que les teintes. */
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-done {
+  background-color: #def7ec;
+  color: #03543f;
+}
+
+.badge-todo {
+  background-color: #fdf6b2;
+  color: #723b13;
+}
+
+.empty {
   color: #7b8794;
-  font-size: 13px;
+  font-style: italic;
+}
+
+.task-count {
+  color: #52606d;
+  font-size: 14px;
 }

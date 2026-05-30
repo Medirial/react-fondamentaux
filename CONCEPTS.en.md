@@ -228,3 +228,87 @@ function TaskItem({ title, done = false, owner = 'Non assignee' }) {
 In `App.jsx`, pass `owner="Claire"` on one of the three items and leave the other two as they
 are. The default in the destructuring only applies when the prop is `undefined`, so passing
 `owner={null}` explicitly would display nothing rather than the fallback text.
+
+
+## 04 List rendering, keys and conditional rendering
+
+### The problem
+
+Three hand written `<TaskItem />` calls do not scale. Real data arrives as an array whose
+length is unknown, and the interface has to cope with an empty array as well as with fifty
+entries. React also needs a way to tell rows apart between two renders, otherwise it cannot
+know whether a row moved, disappeared or is new.
+
+### The idea
+
+`map` turns an array of data into an array of JSX elements, and React renders arrays of
+elements natively. The `key` prop identifies each element in the list. It goes on the element
+returned by `map`, because that is the level React compares between renders. A stable
+identifier from the data is the right key.
+
+For conditional display, JSX offers two expression forms: the `&&` operator to show something
+only when a condition holds, and the ternary to choose between two values.
+
+### In this project
+
+`src/App.jsx` declares the data above the component:
+
+```js
+const initialTasks = [
+  { id: 1, title: 'Preparer la reunion', done: true },
+  { id: 2, title: 'Repondre aux mails', done: false },
+  { id: 3, title: 'Relire la specification', done: false },
+]
+```
+
+It sits outside `App` because it does not change; putting it inside would recreate the array
+on every render for nothing.
+
+The three manual items become one `map`:
+
+```jsx
+{initialTasks.map((task) => (
+  <TaskItem key={task.id} title={task.title} done={task.done} />
+))}
+```
+
+Right after the list, `{initialTasks.length === 0 && <p className="empty">Aucune tache pour le
+moment</p>}` handles the empty case, and a summary line renders `{initialTasks.length} taches`.
+
+`src/TaskItem.jsx` replaces the raw boolean with a ternary used twice, once for
+the class and once for the label:
+
+```jsx
+<span className={done ? 'badge badge-done' : 'badge badge-todo'}>
+  {done ? 'Terminee' : 'A faire'}
+</span>
+```
+
+`src/index.css` gains `.badge`, `.badge-done`, `.badge-todo` and `.empty`.
+
+### Common mistake
+
+Writing `{tasks.length && <p>...</p>}`. When the array is empty, `tasks.length` is `0`, and
+React renders the number zero on the page instead of nothing, because `0` is a valid value to
+display while `false` is not. Comparing explicitly with `tasks.length === 0` avoids this.
+
+The other classic is using the map index as a key. It looks stable but it is not: deleting the
+first item shifts every index, so React reuses the wrong DOM nodes and any local state inside
+the rows ends up attached to the wrong data.
+
+### Exercise
+
+Add a line that displays how many tasks are done, without adding a new array to the data.
+
+Solution.
+
+```jsx
+<p className="task-count">
+  {initialTasks.length} taches, {initialTasks.filter((task) => task.done).length} terminees
+</p>
+```
+
+`filter` returns a new array without touching the original, and reading its `length` gives the
+count. The whole thing is an expression, so it belongs between braces. Recomputing it on each
+render is fine here; storing that number in a separate variable that could drift out of sync
+with the list would be worse.
