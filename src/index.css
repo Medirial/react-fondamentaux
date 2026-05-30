@@ -1,0 +1,29 @@
+/* box-sizing en border-box sur tout le document: les paddings et les bordures
+   sont alors compris dans la largeur annoncee, ce qui evite les debordements
+   surprise quand on ajoutera des champs et des boutons. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background-color: #f5f6f8;
+  color: #1f2933;
+  line-height: 1.5;
+}
+
+/* Une largeur maximale centree plutot qu'une largeur fixe: sur petit ecran le
+   contenu occupe toute la place disponible, sur grand ecran il reste lisible. */
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
