@@ -82,3 +82,71 @@ Solution.
 L'option de ligne de commande `--port` surcharge la valeur par defaut de Vite. La meme chose
 pourrait s'ecrire dans `vite.config.js` avec `server: { port: 3000 }`, mais elle s'appliquerait
 alors aux deux scripts.
+
+
+## 02 JSX et interpolation d'expressions JavaScript
+
+### Le probleme
+
+Une interface affiche rarement du texte fige. Un titre, un nom d'espace de travail, une date du
+jour formatee: ces valeurs viennent du code, pas du gabarit. Il faut donc un moyen d'injecter du
+JavaScript au milieu du balisage, et savoir ce que ce moyen accepte exactement.
+
+### Le principe
+
+Le JSX ressemble a du HTML mais reste du JavaScript. Les accolades y ouvrent une zone ou l'on
+place une expression, c'est-a-dire quelque chose qui produit une valeur: une variable, un appel
+de fonction, un calcul, un ternaire. Une instruction comme `if` ou `for` n'y a pas sa place.
+
+Deux differences de surface reviennent en permanence. L'attribut `class` s'ecrit `className` car
+`class` est un mot reserve du langage, et les autres attributs passent en camelCase
+(`onClick`, `tabIndex`). Un composant doit retourner un seul element racine, role que joue le
+fragment `<> </>` sans ajouter de balise dans le HTML produit.
+
+### Dans le projet
+
+`src/App.jsx` declare avant le `return` les constantes `appTitle`, `owner` et
+`today`, puis une fonction locale `formatDate`:
+
+```jsx
+function formatDate(date) {
+  return date.toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+```
+
+Le rendu utilise un fragment autour d'un `header` de classe `app-header`, avec `{appTitle}`,
+`{owner}`, `Nous sommes le {formatDate(today)}` et un `{appTitle.toUpperCase()}` qui montre qu'un
+calcul peut tenir directement dans le JSX. Un commentaire JSX y figure sous la forme
+`{/* ... */}`. Les classes `.app-header` et `.app-subtitle` sont ajoutees a `src/index.css`.
+
+Le corps de la fonction etant reexecute a chaque rendu, ces constantes sont recalculees a chaque
+fois. `formatDate` ne depend d'aucune valeur locale et pourrait donc etre sortie du composant.
+
+### Piege courant
+
+La syntaxe de commentaire HTML `<!-- -->` ne fonctionne pas dans du JSX, elle serait rendue comme
+du texte. Il faut passer par des accolades contenant un commentaire JavaScript.
+
+Second piege: React n'affiche rien pour `null`, `undefined` et les booleens. Une expression qui
+retourne `false` ne produit pas d'erreur, elle produit un vide silencieux, ce qui rend le
+diagnostic penible.
+
+### Exercice
+
+Afficher le nombre de caracteres du titre a cote de celui-ci, sans introduire de nouvelle
+constante avant le `return`.
+
+Solution.
+
+```jsx
+<h1>
+  {appTitle} ({appTitle.length} caracteres)
+</h1>
+```
+
+`appTitle.length` est une expression, elle est donc acceptee entre accolades. Le texte fixe et
+les accolades peuvent alterner librement a l'interieur d'un meme element.

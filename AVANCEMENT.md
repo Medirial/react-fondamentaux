@@ -3,7 +3,7 @@
 Une ligne par branche, dans l'ordre du parcours. Cochez une etape quand son code est lu, execute et que son exercice est fait.
 
 - [x] step-01-initialisation-vite : ecrire a la main le squelette Vite, le point d'entree React 18 et le premier composant
-- [ ] step-02-jsx-et-expressions : interpoler des variables et des appels de fonction dans du JSX, avec fragment et commentaires
+- [x] step-02-jsx-et-expressions : interpoler des variables et des appels de fonction dans du JSX, avec fragment et commentaires
 - [ ] step-03-composants-et-props : extraire TaskItem et lui passer des donnees par props, avec valeur par defaut
 - [ ] step-04-listes-cles-et-rendu-conditionnel : generer la liste avec map et key, afficher un badge par ternaire et un message de liste vide
 - [ ] step-05-evenements : attacher des gestionnaires onClick, lire l'objet evenement et distinguer reference et appel

@@ -79,3 +79,77 @@ folder on a local port so you can check the real production artefact. During dev
 serves the source files as native ES modules and transforms them on demand, so no prebuilt
 bundle exists to reference. The build step is the only moment where bundling happens, and the
 generated `dist/index.html` points to the hashed files it produced.
+
+
+## 02 JSX, variables and functions inside a component
+
+### The problem
+
+Static markup gets you a page that never changes. A real interface needs to show a date, a
+user name, a computed label. The question is how JavaScript values reach the markup, and what
+exactly is allowed between the tags.
+
+### The idea
+
+JSX is JavaScript, not HTML with extra features. Curly braces switch back to JavaScript and
+accept any expression, meaning anything that produces a value: a variable, a method call, a
+ternary. They do not accept statements, so `if` and `for` cannot appear there. Attribute names
+follow the DOM property naming, which is why `class` becomes `className` and `onclick` becomes
+`onClick`. A component must return a single element, and the fragment `<> </>` provides that
+wrapper without adding a node to the page.
+
+### In this project
+
+`src/App.jsx` declares three constants in the function body, before the return:
+
+```js
+const appTitle = 'Gestionnaire de taches'
+const owner = 'Mon espace de travail'
+const today = new Date()
+```
+
+It also declares a local helper, `formatDate(date)`, which calls
+`date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })`. The
+comment in the file notes that the helper depends on nothing local and could live outside the
+component, which would even save a redefinition on every render. It stays inside to show that
+both placements work.
+
+The return uses a fragment around a `<header className="app-header">` containing `{appTitle}`,
+the subtitle, `Nous sommes le {formatDate(today)}` and `{appTitle.toUpperCase()}`, which
+demonstrates an expression computed directly in the markup. A JSX comment, written
+`{/* ... */}`, sits in the header. `src/index.css` gains the `.app-header` and `.app-subtitle`
+rules.
+
+### Common mistake
+
+Trying to write HTML comments inside JSX. `<!-- ... -->` is not valid there and will fail to
+compile. The JSX form is curly braces containing a JavaScript block comment.
+
+The second recurring mistake is expecting statements to work between braces. Writing
+`{if (done) ...}` is a syntax error. Conditional display is done with a ternary or with the
+`&&` operator, both of which are expressions.
+
+### Exercise
+
+Display the day of the week above the date, in the same French formatting, without adding a
+second call to `toLocaleDateString` in the markup.
+
+Solution.
+
+Extend the helper with an optional set of options, or add a second helper next to it:
+
+```js
+function formatWeekday(date) {
+  return date.toLocaleDateString('fr-FR', { weekday: 'long' })
+}
+```
+
+Then use it in the header:
+
+```jsx
+<p className="app-weekday">{formatWeekday(today)}</p>
+```
+
+The call is an expression, so it is valid between braces. Keeping the formatting logic in a
+named function rather than inline in the markup means the markup stays readable and the
+formatting can be reused or tested on its own later.
