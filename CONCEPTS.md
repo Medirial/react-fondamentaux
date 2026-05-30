@@ -150,3 +150,85 @@ Solution.
 
 `appTitle.length` est une expression, elle est donc acceptee entre accolades. Le texte fixe et
 les accolades peuvent alterner librement a l'interieur d'un meme element.
+
+
+## 03 Composants enfants et passage de props
+
+### Le probleme
+
+Trois lignes de taches ecrites a la main dans `App` signifient trois fois la meme structure de
+balises. Toute correction de forme doit alors etre repetee autant de fois qu'il y a de lignes, et
+le composant principal grossit avec du balisage qui ne le concerne pas.
+
+### Le principe
+
+Un composant est une unite reutilisable: on decrit la forme une fois, on la reutilise avec des
+donnees differentes. Ces donnees arrivent par les props, regroupees dans un objet unique passe en
+premier argument. La destructuration dans la signature evite d'ecrire `props.` partout et permet
+de declarer des valeurs par defaut.
+
+Le sens de circulation est toujours le meme: un parent donne des props a un enfant. L'enfant lit
+ce qu'il recoit et ne le modifie pas.
+
+### Dans le projet
+
+`src/TaskItem.jsx` cree le premier composant enfant du projet:
+
+```jsx
+function TaskItem({ title, done = false }) {
+  return (
+    <li className="task-item">
+      <span className="task-title">{title}</span>
+      <span className="task-state">{String(done)}</span>
+    </li>
+  )
+}
+```
+
+`String(done)` est explicitement temporaire. Ecrire `{done}` n'afficherait rien, puisque React
+ignore les booleens, et laisserait croire a une erreur. L'etape 04 remplacera cet affichage par
+un badge.
+
+`src/App.jsx` importe le composant et l'utilise trois fois avec des props
+differentes, dont une sans `done` pour montrer la valeur par defaut:
+
+```jsx
+<TaskItem title="Preparer la reunion" done={true} />
+<TaskItem title="Repondre aux mails" />
+<TaskItem title="Relire la specification" done={false} />
+```
+
+Le header et `formatDate` de l'etape 02 restent en place. `src/index.css` gagne `.task-list`
+(liste sans puces) et `.task-item` (bordure basse et espacement).
+
+### Piege courant
+
+`done={true}` et `done="true"` ne sont pas equivalents. Le premier transmet un booleen, le second
+une chaine de caracteres, et toute chaine non vide est vraie dans un test. La regle est simple:
+les accolades transmettent une valeur JavaScript, les guillemets transmettent du texte.
+
+Un enfant qui modifierait une prop recue romprait le sens de circulation des donnees. React ne
+l'interdit pas explicitement en JavaScript, mais le rendu ne s'en trouverait pas mis a jour.
+
+### Exercice
+
+Ajouter a `TaskItem` une prop `priority` valant `'normale'` par defaut, et l'afficher entre
+parentheses apres le titre.
+
+Solution.
+
+```jsx
+function TaskItem({ title, done = false, priority = 'normale' }) {
+  return (
+    <li className="task-item">
+      <span className="task-title">
+        {title} ({priority})
+      </span>
+      <span className="task-state">{String(done)}</span>
+    </li>
+  )
+}
+```
+
+Aucun appelant n'a besoin d'etre modifie: les trois `TaskItem` existants recevront la valeur par
+defaut. C'est l'interet d'une valeur par defaut declaree dans la destructuration.

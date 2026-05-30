@@ -5,7 +5,7 @@ exercise completed.
 
 - [x] step-01-initialisation-vite : hand written Vite skeleton, package.json, index.html, entry point and first component
 - [x] step-02-jsx-et-expressions : JSX rules, local constants and a formatDate function interpolated in the markup
-- [ ] step-03-composants-et-props : extracts TaskItem and passes data to it through props with a default value
+- [x] step-03-composants-et-props : extracts TaskItem and passes data to it through props with a default value
 - [ ] step-04-listes-cles-et-rendu-conditionnel : renders the list with map and key, adds a status badge and an empty message
 - [ ] step-05-evenements : attaches onClick handlers, uses the event object and shows the inline arrow form
 - [ ] step-06-usestate : turns the list into state with useState and immutable toggle and delete

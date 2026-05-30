@@ -153,3 +153,78 @@ Then use it in the header:
 The call is an expression, so it is valid between braces. Keeping the formatting logic in a
 named function rather than inline in the markup means the markup stays readable and the
 formatting can be reused or tested on its own later.
+
+
+## 03 First child component and props
+
+### The problem
+
+The header of step 02 is written once and never repeats. A task list is the opposite: the same
+row shape appears many times with different content. Copying the markup for each task means
+copying every future change too.
+
+### The idea
+
+A component is a function that returns JSX, and props are its arguments. The parent decides
+the data, the child decides the shape. Props arrive as a single object, which is almost always
+destructured directly in the signature so the body reads `title` instead of `props.title`.
+Destructuring also gives a natural place for default values, applied when the parent omits the
+prop entirely.
+
+### In this project
+
+`src/TaskItem.jsx` is the first child component:
+
+```jsx
+function TaskItem({ title, done = false }) {
+  return (
+    <li className="task-item">
+      <span className="task-title">{title}</span>
+      <span className="task-state">{String(done)}</span>
+    </li>
+  )
+}
+```
+
+The `String(done)` is deliberately temporary. React renders nothing at all for a boolean, so
+writing `{done}` alone would produce an empty cell that looks like a bug. Step 04 replaces it
+with a proper badge.
+
+`src/App.jsx` imports the component and uses it three times inside a
+`<ul className="task-list">`, with different props each time: `title="Preparer la reunion"`
+with `done={true}`, `title="Repondre aux mails"` with no `done` at all, so the default applies,
+and `title="Relire la specification"` with `done={false}`. The header, the constants and
+`formatDate` from step 02 are untouched. `src/index.css` gains `.task-list` and `.task-item`.
+
+### Common mistake
+
+Writing `done="true"` instead of `done={true}`. Quotes produce the string `"true"`, and a
+non empty string is truthy, so `done="false"` would also read as true. Braces are what pass an
+actual JavaScript value. Booleans, numbers, arrays and objects all require braces; only
+strings can use the quoted form.
+
+A related mistake is mutating props inside the child. Props are read only from the child point
+of view, and the only way to change them is for the parent to render with different values.
+
+### Exercise
+
+Add an optional `owner` prop to `TaskItem` that displays a name next to the title, and defaults
+to `Non assignee` when the parent does not pass it.
+
+Solution.
+
+```jsx
+function TaskItem({ title, done = false, owner = 'Non assignee' }) {
+  return (
+    <li className="task-item">
+      <span className="task-title">{title}</span>
+      <span className="task-owner">{owner}</span>
+      <span className="task-state">{String(done)}</span>
+    </li>
+  )
+}
+```
+
+In `App.jsx`, pass `owner="Claire"` on one of the three items and leave the other two as they
+are. The default in the destructuring only applies when the prop is `undefined`, so passing
+`owner={null}` explicitly would display nothing rather than the fallback text.
