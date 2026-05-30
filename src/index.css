@@ -16,8 +16,10 @@ body {
 }
 
 /* Une largeur maximale centree plutot qu'une largeur fixe: sur petit ecran le
-   contenu occupe toute la place disponible, sur grand ecran il reste lisible. */
-.app {
+   contenu occupe toute la place disponible, sur grand ecran il reste lisible.
+   On cible #root et non une classe, comme cela le composant reste libre de
+   retourner un fragment sans div englobante. */
+#root {
   max-width: 640px;
   margin: 0 auto;
   padding: 32px 16px;
@@ -26,4 +28,26 @@ body {
 h1 {
   font-size: 28px;
   margin: 0 0 8px;
+}
+
+.app-header {
+  border-bottom: 1px solid #d9dee4;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.app-header p {
+  margin: 4px 0;
+}
+
+.app-subtitle {
+  color: #52606d;
+  font-weight: 600;
+}
+
+/* Petite ligne decorative pour montrer le resultat de appTitle.toUpperCase(). */
+.app-slug {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #9aa5b1;
 }
