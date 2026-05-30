@@ -1,6 +1,6 @@
+import TaskItem from './TaskItem.jsx'
+
 function App() {
-  // Tout ce qui est declare ici est du JavaScript ordinaire. Le composant est une
-  // fonction, donc ces constantes sont recalculees a chaque rendu.
   const appTitle = 'Gestionnaire de taches'
   const owner = 'Mon espace de travail'
   const today = new Date()
@@ -21,15 +21,24 @@ function App() {
     // sans ajouter de div inutile dans le HTML final.
     <>
       <header className="app-header">
-        {/* Voici un commentaire JSX. Ce sont des accolades qui contiennent un
-            commentaire JavaScript, pas la syntaxe HTML <!-- --> qui ne marche pas ici. */}
+        {/* Voici un commentaire JSX: des accolades qui contiennent un commentaire
+            JavaScript. La syntaxe HTML <!-- --> ne fonctionne pas dans du JSX. */}
         <h1>{appTitle}</h1>
         <p className="app-subtitle">{owner}</p>
         <p>Nous sommes le {formatDate(today)}</p>
-        {/* Entre accolades on met une expression JavaScript, pas une instruction.
-            Un appel de methode comme celui-ci passe, un if ou un for ne passeraient pas. */}
         <p className="app-slug">{appTitle.toUpperCase()}</p>
       </header>
+
+      <section>
+        <ul className="task-list">
+          {/* Le meme composant est utilise trois fois avec des props differentes.
+              La forme est ecrite une seule fois dans TaskItem, seules les donnees varient. */}
+          <TaskItem title="Preparer la reunion" done={true} />
+          {/* Ici done n'est pas transmise, donc la valeur par defaut false s'applique. */}
+          <TaskItem title="Repondre aux mails" />
+          <TaskItem title="Relire la specification" done={false} />
+        </ul>
+      </section>
     </>
   )
 }
