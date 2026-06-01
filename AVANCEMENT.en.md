@@ -8,7 +8,7 @@ exercise completed.
 - [x] step-03-composants-et-props : extracts TaskItem and passes data to it through props with a default value
 - [x] step-04-listes-cles-et-rendu-conditionnel : renders the list with map and key, adds a status badge and an empty message
 - [x] step-05-evenements : attaches onClick handlers, uses the event object and shows the inline arrow form
-- [ ] step-06-usestate : turns the list into state with useState and immutable toggle and delete
+- [x] step-06-usestate : turns the list into state with useState and immutable toggle and delete
 - [ ] step-07-formulaire-controle : adds a controlled input and a submit handler that appends a task
 - [ ] step-08-levee-d-etat : moves the form into AddTaskForm and keeps the shared list in App
 - [ ] step-09-useeffect-localstorage : reads and writes localStorage in two effects with the right dependency arrays

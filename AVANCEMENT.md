@@ -7,7 +7,7 @@ Une ligne par branche, dans l'ordre du parcours. Cochez une etape quand son code
 - [x] step-03-composants-et-props : extraire TaskItem et lui passer des donnees par props, avec valeur par defaut
 - [x] step-04-listes-cles-et-rendu-conditionnel : generer la liste avec map et key, afficher un badge par ternaire et un message de liste vide
 - [x] step-05-evenements : attacher des gestionnaires onClick, lire l'objet evenement et distinguer reference et appel
-- [ ] step-06-usestate : rendre la liste reactive avec useState et des mises a jour immuables
+- [x] step-06-usestate : rendre la liste reactive avec useState et des mises a jour immuables
 - [ ] step-07-formulaire-controle : lier un champ de saisie a l'etat et traiter la soumission du formulaire
 - [ ] step-08-levee-d-etat : deplacer le formulaire dans AddTaskForm et communiquer avec le parent par une prop fonction
 - [ ] step-09-useeffect-localstorage : synchroniser l'etat avec localStorage grace a deux useEffect et leurs dependances
