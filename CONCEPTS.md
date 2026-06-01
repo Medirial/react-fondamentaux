@@ -385,3 +385,81 @@ La fonction flechee sert d'enveloppe: c'est elle qui est transmise a React, et l
 `console.log` n'a lieu qu'au clic. Elle recoit l'objet evenement comme n'importe quel
 gestionnaire, donc `stopPropagation` est disponible et empeche le clic d'atteindre le `li` qui
 contient le badge.
+
+
+## 06 Etat local avec useState
+
+### Le probleme
+
+Les clics de l'etape 05 ecrivent dans la console mais ne changent rien a l'ecran. Modifier
+directement le tableau `initialTasks` ne suffirait pas: React n'a aucune raison de reexecuter la
+fonction du composant, et l'affichage resterait fige sur ce qu'il montrait deja.
+
+### Le principe
+
+`useState` declare une valeur que React conserve entre deux rendus et surveille. Il retourne
+toujours la meme paire: la valeur courante et une fonction qui demande son remplacement. Appeler
+cette fonction planifie un nouveau rendu du composant, donc un nouvel affichage.
+
+La valeur passee a `useState` ne sert qu'au tout premier rendu, ensuite React l'ignore. La
+comparaison entre l'ancienne et la nouvelle valeur se fait par reference: pour un tableau ou un
+objet, il faut donc en produire un nouveau plutot que de modifier l'existant.
+
+### Dans le projet
+
+`src/App.jsx` remplace l'usage direct du tableau par un etat et deux fonctions de
+mise a jour immuables:
+
+```jsx
+const [tasks, setTasks] = useState(initialTasks)
+
+function toggleTask(id) {
+  setTasks(
+    tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+  )
+}
+
+function deleteTask(id) {
+  setTasks(tasks.filter((task) => task.id !== id))
+}
+```
+
+`map` produit un nouveau tableau et `{ ...task, done: ... }` une nouvelle tache. Ecrire
+`task.done = !task.done` puis `setTasks(tasks)` laisserait la reference inchangee et React
+conclurait qu'il n'y a rien de neuf a afficher. `filter` respecte la meme regle.
+
+Ces fonctions descendent en props vers `src/TaskItem.jsx`, ou `handleToggleClick`
+appelle `onToggle(id)` et `handleDeleteClick` appelle `onDelete(id)`. Le composant enfant ne
+decide plus rien tout seul, il previent son parent. Le `li` conserve son gestionnaire de
+selection, donc `handleDeleteClick` conserve aussi son `stopPropagation`.
+
+Le message de liste vide, mort a l'etape 04, devient vivant sans une ligne de code
+supplementaire, et le compteur utilise `tasks.length`.
+
+### Piege courant
+
+`setTasks` ne modifie pas la variable `tasks` immediatement. Lire `tasks` juste apres l'appel
+donne encore l'ancienne valeur, car le rendu suivant n'a pas eu lieu. Pour enchainer deux mises a
+jour dependant l'une de l'autre, il faut la forme fonctionnelle `setTasks((current) => ...)`.
+
+### Exercice
+
+Ajouter une fonction `clearDone` qui supprime toutes les taches terminees, et la brancher sur un
+bouton place sous la liste.
+
+Solution.
+
+```jsx
+function clearDone() {
+  setTasks(tasks.filter((task) => !task.done))
+}
+```
+
+```jsx
+<button type="button" className="btn" onClick={clearDone}>
+  Vider les terminees
+</button>
+```
+
+`filter` retourne un nouveau tableau sans toucher au precedent, ce qui satisfait la regle
+d'immutabilite et garantit le nouveau rendu.

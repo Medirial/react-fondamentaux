@@ -397,3 +397,88 @@ Solution.
 The arrow function is created on each render, which is acceptable for a handler. It receives
 the event object like any handler, so `stopPropagation` is available and prevents the click
 from reaching the `li` that wraps the badge.
+
+
+## 06 Local state with useState
+
+### The problem
+
+Clicks are wired up but the screen never changes. Modifying the `initialTasks` array directly
+would not help, because React has no reason to render again: it does not watch variables. The
+missing notion is a value that belongs to the component, survives across renders, and tells
+React to render again when it changes.
+
+### The idea
+
+`useState` returns a pair: the current value and a function that asks React to replace it. The
+argument passed to `useState` only matters for the very first render. Calling the setter
+schedules a new render with the new value.
+
+React compares by reference, so updates must be immutable. Mutating an existing array or
+object and passing it back leaves the reference identical, and React concludes nothing changed.
+`map`, `filter` and the spread syntax all produce new values, which is exactly what is needed.
+
+### In this project
+
+`src/App.jsx` imports `useState` and replaces the direct use of the data:
+
+```js
+const [tasks, setTasks] = useState(initialTasks)
+```
+
+Two functions perform the updates:
+
+```js
+function toggleTask(id) {
+  setTasks(tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)))
+}
+
+function deleteTask(id) {
+  setTasks(tasks.filter((task) => task.id !== id))
+}
+```
+
+`map` produces a new array and `{ ...task, done: ... }` a new task object. Writing
+`task.done = !task.done` followed by `setTasks(tasks)` would leave the array reference
+unchanged and nothing would appear on screen.
+
+Both functions are passed down as props, `onToggle={toggleTask}` and `onDelete={deleteTask}`.
+In `src/TaskItem.jsx`, the console logs and the alert from step 05 become real
+calls: `handleToggleClick` calls `onToggle(id)` and `handleDeleteClick` calls `onDelete(id)`
+after `stopPropagation`, which still matters since the `li` keeps its selection handler.
+
+The map, the key, the conditional badge and the empty message written earlier suddenly come
+alive without a single new line: deleting all three tasks makes the empty message appear, and
+the counter now reads `tasks.length`.
+
+### Common mistake
+
+Expecting the state variable to change immediately after calling the setter. Reading `tasks`
+on the line after `setTasks(...)` still gives the old value, because the variable belongs to
+the render that is currently executing. The new value is only visible in the next render.
+
+When the new value depends on the previous one and several updates may be queued, the
+functional form `setTasks((current) => ...)` is the reliable option.
+
+### Exercise
+
+Add a button that marks every task as done, in a single state update.
+
+Solution.
+
+```js
+function completeAll() {
+  setTasks(tasks.map((task) => ({ ...task, done: true })))
+}
+```
+
+```jsx
+<button type="button" className="btn" onClick={completeAll}>
+  Tout terminer
+</button>
+```
+
+One call to `setTasks` with a brand new array is enough. Looping over the tasks and calling
+`toggleTask` for each of them would be wrong twice over: it would toggle already finished
+tasks back to pending, and each call would compute its new array from the same stale `tasks`
+value, so only the last update would survive.
