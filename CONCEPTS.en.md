@@ -568,3 +568,85 @@ setFormError(null)
 Render `{formError !== null && <p className="status status-error">{formError}</p>}` under the
 form. The check happens at submit time rather than on every keystroke, so a user typing a
 prefix of an existing title is not interrupted while typing.
+
+
+## 08 Lifting state up
+
+### The problem
+
+`App` now holds two very different things: the task list, which several parts of the interface
+read, and the text being typed in the input, which concerns nobody but the input itself. Mixing
+them makes `App` grow for no reason, and it means every keystroke re-renders the whole list.
+
+### The idea
+
+State should live at the lowest level that still covers every component depending on it. When
+a value is used by one component only, it stays local to that component. When several
+components need it, it moves up to their closest common ancestor and comes back down as props.
+
+A child that needs to affect its parent does not reach up. The parent passes a function as a
+prop, and the child calls it. That callback is the only channel that goes from child to parent.
+
+### In this project
+
+`src/AddTaskForm.jsx` is created with its own local state:
+
+```jsx
+function AddTaskForm({ onAddTask }) {
+  const [title, setTitle] = useState('')
+
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    if (title.trim() === '') {
+      return
+    }
+
+    onAddTask(title.trim())
+    setTitle('')
+  }
+```
+
+The controlled input and the disabled submit button move here unchanged. The form does not
+know what the parent does with the title, and that is the point: it simply announces that a
+task should be added.
+
+`src/App.jsx` drops the `newTitle` state and the form markup, imports the new
+component and adds:
+
+```js
+function addTask(title) {
+  setTasks([...tasks, { id: Date.now(), title, done: false }])
+}
+```
+
+then renders `<AddTaskForm onAddTask={addTask} />`. The parent receives a plain string, not a
+form event; the whole controlled input mechanism stayed in the child, and `App` no longer has
+to know that an input exists anywhere.
+
+Nothing changes for the user. The list, the toggle, the delete and the empty message behave
+exactly as before, which is a good sign for a refactoring step.
+
+### Common mistake
+
+Lifting everything to the top by reflex. Putting the input text back in `App` would make every
+component under it render on each keystroke, and would couple `App` to a detail it has no
+business knowing. The opposite mistake is duplicating the task list into two sibling
+components, which guarantees the two copies will diverge.
+
+### Exercise
+
+Let the parent decide the placeholder text of the input without touching `AddTaskForm` twice.
+
+Solution.
+
+```jsx
+function AddTaskForm({ onAddTask, placeholder = 'Nouvelle tache' }) {
+```
+
+and in the input, `placeholder={placeholder}`. In `App.jsx`, render
+`<AddTaskForm onAddTask={addTask} placeholder="Que faut-il faire ?" />`.
+
+The default value keeps every existing call site valid. This is the same reasoning as lifting
+state: what varies between uses becomes a prop, what is internal to the component stays inside
+it. The typed text is internal, the label is a decision of the caller.

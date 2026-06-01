@@ -548,3 +548,88 @@ function handleSubmit(event) {
 
 Le controle vit dans le gestionnaire de soumission, ce qui laisse le bouton actif et evite de
 recalculer `some` a chaque frappe pendant le rendu.
+
+
+## 08 Levee d'etat vers le parent
+
+### Le probleme
+
+`App` contient maintenant deux etats de natures tres differentes. La liste des taches interesse
+plusieurs parties de l'interface. La saisie en cours n'interesse que le champ de texte, et
+pourtant elle occupe le meme niveau, ce qui melange une preoccupation d'affichage locale avec la
+donnee metier du projet.
+
+### Le principe
+
+Un etat doit vivre au niveau le plus bas qui contient tous ses utilisateurs. Si un seul composant
+s'en sert, il reste local. Si plusieurs composants en dependent, il remonte jusqu'a leur ancetre
+commun, qui le redistribue en props. C'est ce qu'on appelle lever l'etat.
+
+Un enfant ne peut pas modifier l'etat de son parent directement. Le parent lui passe une fonction
+en prop, l'enfant l'appelle avec les informations utiles, et le parent decide de ce qu'il en
+fait. C'est le seul canal de communication remontant.
+
+### Dans le projet
+
+`src/AddTaskForm.jsx` recoit la prop `onAddTask` et garde son propre etat local:
+
+```jsx
+function AddTaskForm({ onAddTask }) {
+  const [title, setTitle] = useState('')
+
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    if (title.trim() === '') {
+      return
+    }
+
+    onAddTask(title.trim())
+    setTitle('')
+  }
+```
+
+Le formulaire ne sait pas ce que le parent fera du titre, et c'est voulu. Il annonce simplement
+qu'une tache est a ajouter.
+
+`src/App.jsx` perd l'etat `newTitle` et le JSX du formulaire, garde `tasks` et
+expose une fonction plus abstraite:
+
+```jsx
+function addTask(title) {
+  setTasks([...tasks, { id: Date.now(), title, done: false }])
+}
+```
+
+Le rendu se reduit a `<AddTaskForm onAddTask={addTask} />`. `App` ne sait plus qu'un champ de
+saisie existe quelque part, il recoit un titre, pas un evenement de formulaire. Rien ne change
+pour l'utilisateur, ce qui est le signe d'un remaniement reussi.
+
+### Piege courant
+
+La tentation inverse existe aussi: tout remonter au niveau le plus haut par precaution. Un etat
+place trop haut fait re-rendre des branches entieres de l'arbre a chaque frappe, et transforme
+les composants intermediaires en simples transporteurs de props.
+
+Attention egalement a la convention de nommage. La prop s'appelle `onAddTask` cote enfant et la
+fonction `addTask` cote parent: le prefixe `on` decrit un evenement recu, le verbe seul decrit
+une action effectuee.
+
+### Exercice
+
+Permettre au parent de refuser un ajout, en faisant retourner un booleen a `onAddTask`, le champ
+n'etant vide que si l'ajout a reussi.
+
+Solution.
+
+```jsx
+const accepted = onAddTask(title.trim())
+
+if (accepted) {
+  setTitle('')
+}
+```
+
+Cote parent, `addTask` retourne `false` quand le titre est deja present, `true` sinon. La
+decision reste chez le detenteur de l'etat, l'enfant se contente d'en tirer les consequences sur
+son propre affichage.
