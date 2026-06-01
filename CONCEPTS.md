@@ -463,3 +463,88 @@ function clearDone() {
 
 `filter` retourne un nouveau tableau sans toucher au precedent, ce qui satisfait la regle
 d'immutabilite et garantit le nouveau rendu.
+
+
+## 07 Formulaire controle
+
+### Le probleme
+
+La liste ne peut etre alimentee qu'en modifiant le code source. Ajouter une tache depuis
+l'interface suppose un champ de saisie, donc une valeur qui evolue a chaque frappe, et une
+soumission de formulaire qui ne recharge pas la page.
+
+### Le principe
+
+Un champ controle est un champ dont la valeur affichee vient de l'etat React. Le cycle est un
+aller-retour permanent: l'etat alimente l'attribut `value`, chaque frappe declenche `onChange`,
+qui remet l'etat a jour, ce qui reaffiche le champ. React devient ainsi la source unique de
+verite, et l'on peut deriver n'importe quoi de cette valeur, par exemple l'activation du bouton.
+
+Un formulaire HTML recharge la page par defaut lors de sa soumission. Dans une application
+monopage, ce rechargement ferait repartir tout l'etat de zero, d'ou l'appel systematique a
+`event.preventDefault()`.
+
+### Dans le projet
+
+`src/App.jsx` ajoute un second etat, totalement independant du premier:
+
+```jsx
+const [newTitle, setNewTitle] = useState('')
+```
+
+Le formulaire lie ce state a l'input et desactive le bouton quand la saisie est vide:
+
+```jsx
+<input
+  type="text"
+  value={newTitle}
+  onChange={(event) => setNewTitle(event.target.value)}
+  placeholder="Nouvelle tache"
+/>
+<button type="submit" className="btn" disabled={newTitle.trim() === ''}>
+  Ajouter
+</button>
+```
+
+`handleSubmit` appelle `event.preventDefault()`, sort immediatement si `newTitle.trim()` est
+vide, puis ajoute la tache et vide le champ:
+
+```jsx
+setTasks([...tasks, { id: Date.now(), title: newTitle.trim(), done: false }])
+setNewTitle('')
+```
+
+Un composant peut appeler `useState` autant de fois qu'il le faut. C'est l'ordre des appels, et
+lui seul, qui permet a React de retrouver chaque etat d'un rendu a l'autre.
+
+### Piege courant
+
+Poser `value` sans `onChange` produit un champ apparemment casse: taper dedans ne change rien,
+car React reaffiche a chaque frappe la valeur de l'etat, qui n'a pas bouge. Le message
+d'avertissement de React sur ce point est facile a manquer dans la console.
+
+Autre erreur frequente, `disabled={newTitle === ''}` laisse passer une saisie composee uniquement
+d'espaces. Le `trim()` fait partie de la condition, pas seulement du traitement.
+
+### Exercice
+
+Empecher l'ajout d'une tache dont le titre existe deja, sans desactiver le bouton.
+
+Solution.
+
+```jsx
+function handleSubmit(event) {
+  event.preventDefault()
+  const title = newTitle.trim()
+
+  if (title === '' || tasks.some((task) => task.title === title)) {
+    return
+  }
+
+  setTasks([...tasks, { id: Date.now(), title, done: false }])
+  setNewTitle('')
+}
+```
+
+Le controle vit dans le gestionnaire de soumission, ce qui laisse le bouton actif et evite de
+recalculer `some` a chaque frappe pendant le rendu.

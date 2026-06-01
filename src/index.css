@@ -132,3 +132,32 @@ h1 {
 .btn-danger:hover {
   background-color: #fde8e8;
 }
+
+.task-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+/* font: inherit sur les champs de formulaire: sans cela les navigateurs imposent
+   leur propre police et le champ jure avec le reste de la page. */
+.task-form input {
+  font: inherit;
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+.task-form input:focus {
+  outline: 2px solid #2f6feb;
+  outline-offset: 1px;
+}
+
+/* Le bouton desactive doit se voir. Un bouton grise mais identique au bouton actif
+   laisserait l'utilisateur cliquer sans comprendre pourquoi rien ne se passe. */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

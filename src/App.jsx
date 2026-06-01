@@ -12,10 +12,12 @@ function App() {
   const owner = 'Mon espace de travail'
   const today = new Date()
 
-  // useState retourne toujours la meme paire: la valeur courante et la fonction
-  // qui demande a React de la remplacer. initialTasks ne sert que pour le tout
-  // premier rendu, ensuite React ignore cet argument.
   const [tasks, setTasks] = useState(initialTasks)
+
+  // Deuxieme etat, totalement independant du premier. Un composant peut appeler
+  // useState autant de fois qu'il le faut, l'ordre des appels est ce qui permet a
+  // React de s'y retrouver entre deux rendus.
+  const [newTitle, setNewTitle] = useState('')
 
   function formatDate(date) {
     return date.toLocaleDateString('fr-FR', {
@@ -25,20 +27,29 @@ function App() {
     })
   }
 
-  // map produit un nouveau tableau et {...task, done: ...} une nouvelle tache.
-  // On aurait pu ecrire task.done = !task.done et appeler setTasks(tasks), mais
-  // alors la reference du tableau serait inchangee et React conclurait qu'il n'y
-  // a rien de neuf a afficher.
+  // On ne modifie jamais le tableau existant, on en construit un nouveau. Sans
+  // cela React verrait la meme reference et ne re-afficherait rien.
   function toggleTask(id) {
     setTasks(
       tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
     )
   }
 
-  // filter ne touche pas non plus au tableau d'origine, il en retourne un autre
-  // sans la tache visee. Meme logique d'immutabilite que ci-dessus.
   function deleteTask(id) {
     setTasks(tasks.filter((task) => task.id !== id))
+  }
+
+  // preventDefault est indispensable: par defaut un formulaire HTML recharge la
+  // page, ce qui ferait repartir toute l'application de zero.
+  function handleSubmit(event) {
+    event.preventDefault()
+
+    if (newTitle.trim() === '') {
+      return
+    }
+
+    setTasks([...tasks, { id: Date.now(), title: newTitle.trim(), done: false }])
+    setNewTitle('')
   }
 
   return (
@@ -51,6 +62,21 @@ function App() {
       </header>
 
       <section>
+        <form className="task-form" onSubmit={handleSubmit}>
+          {/* Champ controle: sa valeur affichee vient de l'etat, et chaque frappe
+              passe par onChange qui met l'etat a jour. Si on oubliait onChange, le
+              champ resterait bloque sur sa valeur initiale, meme en tapant dessus. */}
+          <input
+            type="text"
+            value={newTitle}
+            onChange={(event) => setNewTitle(event.target.value)}
+            placeholder="Nouvelle tache"
+          />
+          <button type="submit" className="btn" disabled={newTitle.trim() === ''}>
+            Ajouter
+          </button>
+        </form>
+
         <ul className="task-list">
           {tasks.map((task) => (
             <TaskItem
@@ -64,9 +90,6 @@ function App() {
           ))}
         </ul>
 
-        {/* Ce message etait mort a l'etape 04 puisque le tableau ne bougeait pas.
-            Maintenant que tasks est un etat, supprimer les trois taches le fait
-            apparaitre sans une ligne de code en plus. */}
         {tasks.length === 0 && <p className="empty">Aucune tache pour le moment</p>}
 
         <p className="task-count">{tasks.length} taches</p>
