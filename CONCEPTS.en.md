@@ -650,3 +650,90 @@ and in the input, `placeholder={placeholder}`. In `App.jsx`, render
 The default value keeps every existing call site valid. This is the same reasoning as lifting
 state: what varies between uses becomes a prop, what is internal to the component stays inside
 it. The typed text is internal, the label is a decision of the caller.
+
+
+## 09 Side effects with useEffect and localStorage
+
+### The problem
+
+Refreshing the page wipes everything. The task list lives in memory and disappears with the
+render tree. Saving it means talking to `localStorage`, which is outside React: writing to it
+during render would be a side effect in a place that must stay pure.
+
+### The idea
+
+`useEffect` runs code after the render is committed, the right moment to synchronise with
+anything outside React. The second argument, the dependency array, decides when it runs again.
+Three forms exist: no array means after every render, `[]` means once on mount, and `[value]`
+means whenever `value` changes.
+
+Reading a stored value is a one time job, so `[]`. Writing it back must happen after every
+change to the data, so `[tasks]`.
+
+### In this project
+
+`src/App.jsx` declares `const STORAGE_KEY = 'tasks'` and a flag:
+
+```js
+const [isLoaded, setIsLoaded] = useState(false)
+```
+
+The first effect reads the store once:
+
+```js
+useEffect(() => {
+  const stored = window.localStorage.getItem(STORAGE_KEY)
+
+  if (stored !== null) {
+    try {
+      setTasks(JSON.parse(stored))
+    } catch (error) {
+      console.warn('Taches enregistrees illisibles, on repart des donnees par defaut')
+    }
+  }
+
+  setIsLoaded(true)
+}, [])
+```
+
+An unreadable value must not break the application, so the parse is wrapped in `try/catch`.
+
+The second effect writes:
+
+```js
+useEffect(() => {
+  if (!isLoaded) {
+    return
+  }
+
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+}, [tasks, isLoaded])
+```
+
+The early return is what the `isLoaded` flag exists for. On the very first render `tasks` is
+still `initialTasks`, so an unguarded write would overwrite the saved data before it has been
+read. Every add, toggle or delete produces a new array, so a new reference, so a new write.
+
+### Common mistake
+
+Omitting the dependency array on an effect that also sets state. The effect runs after every
+render, the state update causes another render, which runs the effect again, and the loop never
+ends. The other frequent error is listing an object or array that is recreated on every render
+as a dependency, which has the same effect for a subtler reason.
+
+### Exercise
+
+Add a button that clears the saved tasks and empties the list, with no stale data left behind.
+
+Solution.
+
+```js
+function clearTasks() {
+  setTasks([])
+}
+```
+
+No manual call to `localStorage.removeItem` is needed. Setting the state to an empty array
+produces a new reference, the write effect runs because `tasks` changed, and it stores `[]`.
+Letting the effect stay the single place that writes to the store is what keeps React state
+and the browser store from drifting apart.

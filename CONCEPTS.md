@@ -633,3 +633,81 @@ if (accepted) {
 Cote parent, `addTask` retourne `false` quand le titre est deja present, `true` sinon. La
 decision reste chez le detenteur de l'etat, l'enfant se contente d'en tirer les consequences sur
 son propre affichage.
+
+
+## 09 Effets de bord avec useEffect et localStorage
+
+### Le probleme
+
+Rafraichir la page efface tout. L'etat React vit en memoire et disparait avec la page. Le
+navigateur offre bien `localStorage`, mais lire et ecrire dedans ne sont pas des operations de
+rendu: les placer dans le corps du composant les executerait a chaque calcul d'affichage, y
+compris pendant les rendus que React abandonne.
+
+### Le principe
+
+`useEffect` execute du code apres le rendu, une fois que le DOM est a jour. C'est l'endroit prevu
+pour tout ce qui sort de React: stockage local, reseau, minuteurs, abonnements.
+
+Le second argument decide de la frequence. Sans tableau, l'effet rejoue apres chaque rendu. Avec
+`[]`, il ne joue qu'au montage. Avec `[valeur]`, il rejoue quand la valeur change. Un meme
+composant peut declarer plusieurs effets, chacun avec son propre rythme, ce qui vaut toujours
+mieux qu'un effet unique qui fait plusieurs choses.
+
+### Dans le projet
+
+`src/App.jsx` declare deux effets. Le premier lit le stockage une seule fois, donc
+avec `[]`, et protege le parsing:
+
+```jsx
+useEffect(() => {
+  const stored = window.localStorage.getItem(STORAGE_KEY)
+
+  if (stored !== null) {
+    try {
+      setTasks(JSON.parse(stored))
+    } catch (error) {
+      console.warn('Taches enregistrees illisibles, on repart des donnees par defaut')
+    }
+  }
+
+  setIsLoaded(true)
+}, [])
+```
+
+Le second depend de `[tasks, isLoaded]` et enregistre a chaque modification, puisque chaque
+ajout, bascule ou suppression produit une nouvelle reference de tableau.
+
+L'etat `isLoaded` resout un piege precis. Au tout premier rendu, `tasks` vaut encore
+`initialTasks`: sans ce garde-fou, l'effet d'ecriture partirait immediatement et ecraserait les
+donnees du navigateur avant meme qu'elles aient ete lues.
+
+### Piege courant
+
+Oublier une valeur dans le tableau de dependances produit un effet qui travaille sur une version
+perimee des donnees, sans erreur visible. La regle est de lister tout ce que l'effet lit et qui
+peut changer entre deux rendus.
+
+Symetriquement, appeler un setter dans un effet sans dependances declarees, ou avec une
+dependance que l'effet modifie lui-meme, cree une boucle infinie de rendus.
+
+### Exercice
+
+Enregistrer aussi la date du dernier enregistrement sous la cle `tasks-updated-at`, sans creer de
+troisieme effet.
+
+Solution.
+
+```jsx
+useEffect(() => {
+  if (!isLoaded) {
+    return
+  }
+
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+  window.localStorage.setItem('tasks-updated-at', new Date().toISOString())
+}, [tasks, isLoaded])
+```
+
+Les deux ecritures repondent au meme declencheur et partagent donc le meme effet. Un effet separe
+n'aurait de sens que si sa liste de dependances differait.

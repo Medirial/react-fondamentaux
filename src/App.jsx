@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import TaskItem from './TaskItem.jsx'
 import AddTaskForm from './AddTaskForm.jsx'
 
@@ -8,15 +8,19 @@ const initialTasks = [
   { id: 3, title: 'Relire la specification', done: false },
 ]
 
+const STORAGE_KEY = 'tasks'
+
 function App() {
   const appTitle = 'Gestionnaire de taches'
   const owner = 'Mon espace de travail'
   const today = new Date()
 
-  // L'etat newTitle a disparu d'ici: il ne servait qu'a l'affichage du champ de
-  // saisie. La liste des taches reste en revanche a ce niveau, parce que la liste,
-  // le compteur et le formulaire d'ajout en dependent tous les trois.
   const [tasks, setTasks] = useState(initialTasks)
+
+  // Ce drapeau evite un piege classique. Au tout premier rendu, tasks vaut encore
+  // initialTasks: si l'effet d'ecriture partait immediatement, il ecraserait le
+  // contenu du navigateur avant meme qu'on ait eu le temps de le lire.
+  const [isLoaded, setIsLoaded] = useState(false)
 
   function formatDate(date) {
     return date.toLocaleDateString('fr-FR', {
@@ -25,6 +29,35 @@ function App() {
       year: 'numeric',
     })
   }
+
+  // Trois formes de dependances existent: sans tableau l'effet rejoue apres chaque
+  // rendu, avec [] il ne joue qu'au montage, avec [valeur] il rejoue quand la valeur
+  // change. Ici on veut lire le stockage une seule fois, donc [].
+  useEffect(() => {
+    const stored = window.localStorage.getItem(STORAGE_KEY)
+
+    if (stored !== null) {
+      try {
+        setTasks(JSON.parse(stored))
+      } catch (error) {
+        // Une valeur illisible ne doit pas casser l'application. On garde alors
+        // simplement les taches initiales et on passe a la suite.
+        console.warn('Taches enregistrees illisibles, on repart des donnees par defaut')
+      }
+    }
+
+    setIsLoaded(true)
+  }, [])
+
+  // Celui-ci depend de [tasks]: chaque ajout, bascule ou suppression produit un
+  // nouveau tableau, donc une nouvelle reference, donc un nouvel enregistrement.
+  useEffect(() => {
+    if (!isLoaded) {
+      return
+    }
+
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+  }, [tasks, isLoaded])
 
   function toggleTask(id) {
     setTasks(
@@ -36,9 +69,6 @@ function App() {
     setTasks(tasks.filter((task) => task.id !== id))
   }
 
-  // Le parent recoit un simple titre, pas un evenement de formulaire. Toute la
-  // mecanique du champ controle est restee dans l'enfant, et App n'a plus a savoir
-  // qu'un input existe quelque part.
   function addTask(title) {
     setTasks([...tasks, { id: Date.now(), title, done: false }])
   }
@@ -53,8 +83,6 @@ function App() {
       </header>
 
       <section>
-        {/* On passe une fonction en prop, exactement comme onToggle et onDelete.
-            C'est le seul canal par lequel un enfant peut agir sur son parent. */}
         <AddTaskForm onAddTask={addTask} />
 
         <ul className="task-list">
