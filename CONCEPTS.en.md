@@ -482,3 +482,89 @@ One call to `setTasks` with a brand new array is enough. Looping over the tasks 
 `toggleTask` for each of them would be wrong twice over: it would toggle already finished
 tasks back to pending, and each call would compute its new array from the same stale `tasks`
 value, so only the last update would survive.
+
+
+## 07 Controlled form
+
+### The problem
+
+The list can be toggled and pruned, but nothing can be added. That requires a text input, and
+an input is a DOM element that keeps its own value. Two sources of truth for the same text,
+the DOM and React, is a recipe for drift.
+
+### The idea
+
+A controlled input has no independent value. Its `value` attribute is read from state, and
+every keystroke fires `onChange`, which updates that state, which renders the input again with
+the new text. The cycle is: value in state, state displayed in the input, change event putting
+the new value back into state.
+
+A form submit needs `event.preventDefault()`, because the browser default is a full page
+reload that would restart the whole application.
+
+### In this project
+
+`src/App.jsx` adds a second, completely independent state,
+`const [newTitle, setNewTitle] = useState('')`. A component may call `useState` as many times
+as needed; React distinguishes the calls by their order, which is why hooks must never be
+placed inside a condition.
+
+The form sits above the list:
+
+```jsx
+<form className="task-form" onSubmit={handleSubmit}>
+  <input
+    type="text"
+    value={newTitle}
+    onChange={(event) => setNewTitle(event.target.value)}
+    placeholder="Nouvelle tache"
+  />
+  <button type="submit" className="btn" disabled={newTitle.trim() === ''}>
+    Ajouter
+  </button>
+</form>
+```
+
+`handleSubmit` calls `event.preventDefault()`, returns early when `newTitle.trim()` is empty,
+then appends the task with `setTasks([...tasks, { id: Date.now(), title: newTitle.trim(),
+done: false }])` and clears the field with `setNewTitle('')`.
+
+The `disabled` attribute is another piece of conditional rendering driven by the same state
+value. `src/index.css` gains the `.task-form` rules. Everything built before, including the
+toggle, the delete and the empty message, keeps working.
+
+### Common mistake
+
+Setting `value` without `onChange`. The input then displays the state value and never updates
+it, so typing appears to do nothing and React logs a warning about a controlled field with no
+change handler. The mirror mistake is using `defaultValue` and then trying to read the field
+from state, which stays empty because nothing ever writes to it.
+
+### Exercise
+
+Prevent adding a task whose title already exists in the list, and show a short message instead.
+
+Solution.
+
+Add `const [formError, setFormError] = useState(null)` and extend the handler:
+
+```js
+const title = newTitle.trim()
+
+if (title === '') {
+  return
+}
+
+if (tasks.some((task) => task.title.toLowerCase() === title.toLowerCase())) {
+  setFormError('Cette tache existe deja')
+  return
+}
+
+setTasks([...tasks, { id: Date.now(), title, done: false }])
+setNewTitle('')
+setFormError(null)
+```
+
+Render `{formError !== null && <p className="status status-error">{formError}</p>}` under the
+form. The check happens at submit time rather than on every keystroke, so a user typing a
+prefix of an existing title is not interrupted while typing.
