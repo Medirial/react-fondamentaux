@@ -36,8 +36,11 @@ function App() {
               La key se pose sur l'element retourne par map, jamais a l'interieur
               de TaskItem: c'est ce niveau-la que React compare d'un rendu a l'autre.
               Sans elle, React ne sait pas quelle ligne a bouge, laquelle a disparu. */}
+          {/* key et id se ressemblent mais n'ont rien a voir. key est reservee a
+              React et n'arrive jamais dans les props du composant. Si TaskItem a
+              besoin de l'identifiant, il faut donc le passer une seconde fois. */}
           {initialTasks.map((task) => (
-            <TaskItem key={task.id} title={task.title} done={task.done} />
+            <TaskItem key={task.id} id={task.id} title={task.title} done={task.done} />
           ))}
         </ul>
 

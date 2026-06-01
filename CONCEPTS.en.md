@@ -312,3 +312,88 @@ Solution.
 count. The whole thing is an expression, so it belongs between braces. Recomputing it on each
 render is fine here; storing that number in a separate variable that could drift out of sync
 with the list would be worse.
+
+
+## 05 Event handling
+
+### The problem
+
+The list displays correctly but nothing responds to a click. The interface needs to react to
+user actions, which means connecting functions to DOM events. In plain JavaScript that would
+be `addEventListener` on a node found by query. React needs a different approach, because the
+nodes are created and destroyed by the library itself.
+
+### The idea
+
+Event handlers are declared directly in the markup, with camelCase attributes such as
+`onClick`, `onChange` or `onSubmit`. The value is a function reference, not a call. React calls
+it when the event happens and passes a synthetic event object as the first argument, which
+behaves like the native one and exposes `preventDefault` and `stopPropagation`.
+
+When the handler needs an argument, the inline arrow form `onClick={() => doSomething(id)}`
+creates a small function on the spot.
+
+### In this project
+
+`src/TaskItem.jsx` adds `id` to the destructured props and declares two handlers
+before the return:
+
+```js
+function handleToggleClick() {
+  console.log('Bascule demandee pour la tache', id, title)
+}
+
+function handleDeleteClick(event) {
+  event.stopPropagation()
+  window.alert('Suppression demandee: ' + title)
+}
+```
+
+Two buttons carry them: `<button type="button" className="btn" onClick={handleToggleClick}>`
+and `<button type="button" className="btn btn-danger" onClick={handleDeleteClick}>`. The `li`
+itself uses the inline form, `onClick={() => console.log('Tache selectionnee', id)}`, and
+`.task-item` gets `cursor: pointer` in `src/index.css` so the whole row announces that it
+reacts to a click.
+
+Both buttons are nested inside an element that already listens, which is what makes
+`stopPropagation` meaningful: without it, a click on Supprimer would run the delete and then
+the selection, since the event travels up to the `li`. The Basculer button deliberately lets
+the event through, so clicking it prints two lines in the console while clicking Supprimer
+prints none. The difference can be checked on screen.
+
+`src/App.jsx` now passes `id={task.id}` in the map. The comment there is worth
+reading: `key` and `id` look alike but `key` is reserved for React and never arrives in the
+props, so the identifier has to be passed a second time.
+
+Nothing changes on screen when you click, and that is deliberate. Step 06 supplies the missing
+piece, which is state.
+
+### Common mistake
+
+Writing `onClick={handleToggleClick()}` with parentheses. That calls the function during
+render and hands its return value, usually `undefined`, to React. The visible symptom is a
+handler that fires once when the page loads and never again on click. The rule is simple:
+`onClick` receives a function, not the result of one.
+
+### Exercise
+
+Make a click on the badge log whether the task is currently done, using the inline form,
+without declaring a new named function, and without selecting the row on the way.
+
+Solution.
+
+```jsx
+<span
+  className={done ? 'badge badge-done' : 'badge badge-todo'}
+  onClick={(event) => {
+    event.stopPropagation()
+    console.log('Etat de la tache', id, done)
+  }}
+>
+  {done ? 'Terminee' : 'A faire'}
+</span>
+```
+
+The arrow function is created on each render, which is acceptable for a handler. It receives
+the event object like any handler, so `stopPropagation` is available and prevents the click
+from reaching the `li` that wraps the badge.
