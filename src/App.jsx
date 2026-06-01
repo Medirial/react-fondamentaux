@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import TaskItem from './TaskItem.jsx'
+import AddTaskForm from './AddTaskForm.jsx'
 
 const initialTasks = [
   { id: 1, title: 'Preparer la reunion', done: true },
@@ -12,12 +13,10 @@ function App() {
   const owner = 'Mon espace de travail'
   const today = new Date()
 
+  // L'etat newTitle a disparu d'ici: il ne servait qu'a l'affichage du champ de
+  // saisie. La liste des taches reste en revanche a ce niveau, parce que la liste,
+  // le compteur et le formulaire d'ajout en dependent tous les trois.
   const [tasks, setTasks] = useState(initialTasks)
-
-  // Deuxieme etat, totalement independant du premier. Un composant peut appeler
-  // useState autant de fois qu'il le faut, l'ordre des appels est ce qui permet a
-  // React de s'y retrouver entre deux rendus.
-  const [newTitle, setNewTitle] = useState('')
 
   function formatDate(date) {
     return date.toLocaleDateString('fr-FR', {
@@ -27,8 +26,6 @@ function App() {
     })
   }
 
-  // On ne modifie jamais le tableau existant, on en construit un nouveau. Sans
-  // cela React verrait la meme reference et ne re-afficherait rien.
   function toggleTask(id) {
     setTasks(
       tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
@@ -39,17 +36,11 @@ function App() {
     setTasks(tasks.filter((task) => task.id !== id))
   }
 
-  // preventDefault est indispensable: par defaut un formulaire HTML recharge la
-  // page, ce qui ferait repartir toute l'application de zero.
-  function handleSubmit(event) {
-    event.preventDefault()
-
-    if (newTitle.trim() === '') {
-      return
-    }
-
-    setTasks([...tasks, { id: Date.now(), title: newTitle.trim(), done: false }])
-    setNewTitle('')
+  // Le parent recoit un simple titre, pas un evenement de formulaire. Toute la
+  // mecanique du champ controle est restee dans l'enfant, et App n'a plus a savoir
+  // qu'un input existe quelque part.
+  function addTask(title) {
+    setTasks([...tasks, { id: Date.now(), title, done: false }])
   }
 
   return (
@@ -62,20 +53,9 @@ function App() {
       </header>
 
       <section>
-        <form className="task-form" onSubmit={handleSubmit}>
-          {/* Champ controle: sa valeur affichee vient de l'etat, et chaque frappe
-              passe par onChange qui met l'etat a jour. Si on oubliait onChange, le
-              champ resterait bloque sur sa valeur initiale, meme en tapant dessus. */}
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="Nouvelle tache"
-          />
-          <button type="submit" className="btn" disabled={newTitle.trim() === ''}>
-            Ajouter
-          </button>
-        </form>
+        {/* On passe une fonction en prop, exactement comme onToggle et onDelete.
+            C'est le seul canal par lequel un enfant peut agir sur son parent. */}
+        <AddTaskForm onAddTask={addTask} />
 
         <ul className="task-list">
           {tasks.map((task) => (
