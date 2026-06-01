@@ -10,7 +10,7 @@ Une ligne par branche, dans l'ordre du parcours. Cochez une etape quand son code
 - [x] step-06-usestate : rendre la liste reactive avec useState et des mises a jour immuables
 - [x] step-07-formulaire-controle : lier un champ de saisie a l'etat et traiter la soumission du formulaire
 - [x] step-08-levee-d-etat : deplacer le formulaire dans AddTaskForm et communiquer avec le parent par une prop fonction
-- [ ] step-09-useeffect-localstorage : synchroniser l'etat avec localStorage grace a deux useEffect et leurs dependances
+- [x] step-09-useeffect-localstorage : synchroniser l'etat avec localStorage grace a deux useEffect et leurs dependances
 - [ ] step-10-appel-api : initialiser les taches depuis une API publique avec fetch, chargement et erreur
 - [ ] step-11-useref : donner le focus au champ de saisie et conserver un compteur mutable sans rendu
 - [ ] step-12-composants-reutilisables : decouper l'interface en TaskList, TaskStats et un Button generique base sur children
