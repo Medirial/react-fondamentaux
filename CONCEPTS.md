@@ -303,3 +303,85 @@ Solution.
 Cette valeur se deduit entierement de `initialTasks`. La stocker dans une variable separee
 creerait un risque de desynchronisation avec la liste, alors que la recalculer a chaque rendu est
 sans consequence a cette echelle.
+
+
+## 05 Gestion des evenements
+
+### Le probleme
+
+L'interface affiche correctement les taches mais ne repond a rien. Pour qu'un clic sur un bouton
+declenche une action, il faut relier un element du JSX a une fonction, et savoir ce que React
+transmet a cette fonction au moment ou elle est appelee.
+
+### Le principe
+
+Les gestionnaires d'evenements React s'ecrivent en camelCase et recoivent une reference de
+fonction, pas son resultat. React appelle lui-meme la fonction au bon moment, en lui passant un
+objet evenement synthetique qui uniformise le comportement entre navigateurs et expose les
+methodes habituelles, dont `preventDefault` et `stopPropagation`.
+
+Quand un argument doit etre transmis, on enveloppe l'appel dans une fonction flechee. La fonction
+flechee est alors la reference passee a React, et l'appel n'a lieu qu'au declenchement.
+
+### Dans le projet
+
+`src/TaskItem.jsx` declare deux gestionnaires avant le `return`:
+
+```jsx
+function handleToggleClick() {
+  console.log('Bascule demandee pour la tache', id, title)
+}
+
+function handleDeleteClick(event) {
+  event.stopPropagation()
+  window.alert('Suppression demandee: ' + title)
+}
+```
+
+Deux boutons les branchent via `onClick={handleToggleClick}` et `onClick={handleDeleteClick}`.
+Le `li` lui-meme porte la forme inline avec argument: `onClick={() => console.log('Tache
+selectionnee', id)}`, et `.task-item` recoit `cursor: pointer` dans `src/index.css` pour annoncer
+que la ligne entiere reagit au clic.
+
+Les deux boutons sont donc imbriques dans un element qui ecoute deja le clic, et c'est ce qui rend
+`stopPropagation` utile: sans lui, un clic sur Supprimer declencherait la suppression puis la
+selection, l'evenement remontant du bouton vers le `li`. Le bouton Basculer laisse volontairement
+remonter l'evenement, si bien que la console affiche deux messages quand on clique dessus et aucun
+quand on clique sur Supprimer. La difference se verifie a l'ecran.
+
+`src/App.jsx` transmet desormais `id={task.id}` en plus de la `key`. Les deux se
+ressemblent mais n'ont rien a voir: `key` est reservee a React et n'arrive jamais dans les props
+du composant, donc l'identifiant doit etre passe une seconde fois.
+
+Aucun de ces gestionnaires ne modifie encore les donnees affichees, et c'est volontaire: l'etape 06
+les branchera sur un veritable etat.
+
+### Piege courant
+
+`onClick={handleToggleClick()}` appelle la fonction pendant le rendu et transmet sa valeur de
+retour, souvent `undefined`, a React. Le bouton parait alors inerte, et l'action se declenche au
+chargement de la page. La parenthese fait toute la difference.
+
+### Exercice
+
+Faire en sorte qu'un clic sur le badge journalise l'etat de la tache, avec la forme inline et sans
+declarer de fonction nommee, sans que la selection de la ligne se declenche au passage.
+
+Solution.
+
+```jsx
+<span
+  className={done ? 'badge badge-done' : 'badge badge-todo'}
+  onClick={(event) => {
+    event.stopPropagation()
+    console.log('Etat de la tache', id, done)
+  }}
+>
+  {done ? 'Terminee' : 'A faire'}
+</span>
+```
+
+La fonction flechee sert d'enveloppe: c'est elle qui est transmise a React, et l'appel a
+`console.log` n'a lieu qu'au clic. Elle recoit l'objet evenement comme n'importe quel
+gestionnaire, donc `stopPropagation` est disponible et empeche le clic d'atteindre le `li` qui
+contient le badge.

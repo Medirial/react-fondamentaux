@@ -60,6 +60,8 @@ h1 {
   padding: 0;
 }
 
+/* La ligne entiere reagit au clic, le curseur doit donc l'annoncer sur toute sa
+   largeur et pas seulement sur le titre. */
 .task-item {
   display: flex;
   align-items: center;
@@ -67,10 +69,12 @@ h1 {
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid #d9dee4;
+  cursor: pointer;
 }
 
 .task-title {
   font-weight: 500;
+  flex: 1;
 }
 
 /* Les deux variantes ci-dessous partagent .badge et ne different que par la couleur:
@@ -101,4 +105,30 @@ h1 {
 .task-count {
   color: #52606d;
   font-size: 14px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #1f2933;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background-color: #e4e7eb;
+}
+
+/* .btn-danger vient apres .btn dans le fichier, donc sa couleur gagne en cas
+   d'egalite de specificite. L'ordre des regles compte autant que les selecteurs. */
+.btn-danger {
+  border-color: #e0b3b3;
+  color: #9b1c1c;
+}
+
+.btn-danger:hover {
+  background-color: #fde8e8;
 }
