@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import TaskItem from './TaskItem.jsx'
-import AddTaskForm from './AddTaskForm.jsx'
+import AddTaskForm from './components/AddTaskForm.jsx'
+import TaskList from './components/TaskList.jsx'
+import TaskStats from './components/TaskStats.jsx'
 
 const initialTasks = [
   { id: 1, title: 'Preparer la reunion', done: true },
@@ -18,9 +19,6 @@ function App() {
 
   const [tasks, setTasks] = useState(initialTasks)
   const [isLoaded, setIsLoaded] = useState(false)
-
-  // Un appel reseau n'est ni instantane ni fiable. Ces deux etats servent a decrire
-  // les deux situations que l'on ne peut pas ignorer: l'attente et l'echec.
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
 
@@ -49,9 +47,6 @@ function App() {
 
     fetch(API_URL)
       .then((response) => {
-        // fetch ne rejette pas sur un 404 ou un 500, il resout quand meme la promesse.
-        // Sans ce test, on essaierait de lire une page d'erreur comme si c'etait
-        // la liste attendue.
         if (!response.ok) {
           throw new Error('Reponse invalide du serveur')
         }
@@ -59,8 +54,6 @@ function App() {
         return response.json()
       })
       .then((items) => {
-        // Le format du serveur n'est pas le notre. On traduit ici, une seule fois,
-        // plutot que de laisser "completed" se promener dans toute l'application.
         setTasks(
           items.map((item) => ({
             id: item.id,
@@ -100,6 +93,9 @@ function App() {
     setTasks([...tasks, { id: Date.now(), title, done: false }])
   }
 
+  // App ne contient plus une seule balise ul ni un seul bouton. Il garde l'etat et
+  // les regles metier, et delegue tout l'affichage. C'est le decoupage le plus
+  // courant: des composants qui savent, des composants qui montrent.
   return (
     <>
       <header className="app-header">
@@ -110,8 +106,6 @@ function App() {
       </header>
 
       <section>
-        {/* Le formulaire reste affiche en toutes circonstances: meme si le serveur
-            est injoignable, rien n'empeche l'utilisateur de saisir ses propres taches. */}
         <AddTaskForm onAddTask={addTask} />
 
         {isLoading && <p className="status">Chargement des taches...</p>}
@@ -120,22 +114,8 @@ function App() {
 
         {!isLoading && error === null && (
           <>
-            <ul className="task-list">
-              {tasks.map((task) => (
-                <TaskItem
-                  key={task.id}
-                  id={task.id}
-                  title={task.title}
-                  done={task.done}
-                  onToggle={toggleTask}
-                  onDelete={deleteTask}
-                />
-              ))}
-            </ul>
-
-            {tasks.length === 0 && <p className="empty">Aucune tache pour le moment</p>}
-
-            <p className="task-count">{tasks.length} taches</p>
+            <TaskStats tasks={tasks} />
+            <TaskList tasks={tasks} onToggle={toggleTask} onDelete={deleteTask} />
           </>
         )}
       </section>

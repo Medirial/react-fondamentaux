@@ -177,3 +177,10 @@ h1 {
   border-radius: 6px;
   padding: 12px;
 }
+
+/* Button genere toujours deux classes: .btn pour la forme commune et .btn-<variante>
+   pour la couleur. La variante par defaut n'a presque rien a redefinir, mais on la
+   declare quand meme pour que toutes les variantes existent au meme endroit. */
+.btn-default {
+  background-color: #ffffff;
+}

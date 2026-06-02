@@ -872,3 +872,86 @@ function handleKeyDown(event) {
 
 Le gestionnaire se pose sur l'input avec `onKeyDown={handleKeyDown}`. La lecture de
 `inputRef.current` y est sure, puisqu'un evenement clavier suppose que le noeud existe deja.
+
+
+## 12 Decoupage en composants reutilisables
+
+### Le probleme
+
+`App` fait tout: il detient l'etat, declenche les effets, applique les regles metier, et contient
+en plus chaque balise `ul`, chaque bouton et chaque compteur. Le fichier devient long, et une
+modification d'apparence oblige a naviguer au milieu de la logique.
+
+### Le principe
+
+Un decoupage courant separe les composants qui savent et les composants qui montrent. Les
+premiers detiennent l'etat et les regles, les seconds recoivent des props et se contentent
+d'afficher. Ces derniers sont faciles a relire, a tester et a reutiliser ailleurs.
+
+La prop `children` complete le tableau. Elle contient tout ce qui est ecrit entre la balise
+ouvrante et la balise fermante d'un composant, ce qui permet a un composant generique d'ignorer
+totalement son contenu.
+
+### Dans le projet
+
+l'etape 12 cree `src/components/` et y deplace `TaskItem.jsx` et `AddTaskForm.jsx`, comme le
+les deux fichiers disparaissent de la racine de `src`. Trois composants apparaissent.
+
+`TaskList.jsx` porte le `ul`, le `map`, la `key` et le cas de liste vide, traite par un retour
+anticipe plutot que par un `&&`. Il transmet `onToggle` et `onDelete` sans jamais les appeler
+lui-meme.
+
+`TaskStats.jsx` calcule le total, le nombre de taches terminees et le nombre restant a chaque
+rendu. Stocker ces valeurs dans un etat creerait un risque de desynchronisation avec la liste.
+
+`Button.jsx` montre `children` a l'oeuvre:
+
+```jsx
+function Button({ children, onClick, variant = 'default', type = 'button', disabled = false }) {
+  return (
+    <button type={type} className={'btn btn-' + variant} onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  )
+}
+```
+
+`TaskItem` l'utilise avec `variant="danger"` pour Supprimer, `AddTaskForm` avec `type="submit"`.
+Les props `type` et `disabled` ont ete ajoutees parce que le remplacement du bouton natif les
+exigeait: un composant reutilisable se dessine par petites additions guidees par des besoins
+reels, pas par anticipation.
+
+`App.jsx` ne contient plus une seule balise `ul` ni un seul bouton, seulement l'etat, les effets,
+`addTask`, `toggleTask`, `deleteTask` et l'assemblage des trois composants.
+
+### Piege courant
+
+Le `type` par defaut de `Button` vaut `'button'` et non `'submit'`. En HTML, un bouton place dans
+un formulaire soumet par defaut, ce qui provoquerait des envois involontaires des qu'un bouton
+generique se retrouve dans un `form`.
+
+Autre exces frequent: decouper trop tot. Un composant extrait avant d'avoir un second usage ajoute
+un fichier et une indirection sans rien simplifier.
+
+### Exercice
+
+Ajouter a `Button` une variante `ghost` sans modifier les appelants existants.
+
+Solution.
+
+Aucune modification de `Button.jsx` n'est necessaire, la classe etant construite par concatenation.
+Il suffit d'ajouter la regle CSS et d'utiliser la variante:
+
+```css
+.btn-ghost {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+```
+
+```jsx
+<Button variant="ghost" onClick={handleToggleClick}>Basculer</Button>
+```
+
+Cette extensibilite vient du choix de passer la variante en donnee plutot que de multiplier les
+props booleennes comme `isDanger` ou `isGhost`.
