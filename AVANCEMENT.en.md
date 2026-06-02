@@ -15,7 +15,7 @@ exercise completed.
 - [x] step-10-appel-api : seeds the list from a public API with loading and error states
 - [x] step-11-useref : focuses the input with a DOM ref and counts additions in a mutable ref
 - [x] step-12-composants-reutilisables : splits the UI into TaskList, TaskStats and a generic Button with children
-- [ ] step-13-react-router : adds four routes, a shell layout and NavLink based navigation
+- [x] step-13-react-router : adds four routes, a shell layout and NavLink based navigation
 - [ ] step-14-parametres-url : adds a task detail route read with useParams and a return button using useNavigate
 - [ ] step-15-usecontext : moves the task state into TasksProvider and removes the prop chain
 - [ ] step-16-usereducer : centralises the state transitions in a pure tasksReducer driven by actions

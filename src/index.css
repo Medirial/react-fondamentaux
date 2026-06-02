@@ -45,13 +45,6 @@ h1 {
   font-weight: 600;
 }
 
-/* Petite ligne decorative pour montrer le resultat de appTitle.toUpperCase(). */
-.app-slug {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #9aa5b1;
-}
-
 /* On enleve les puces natives du ul. La liste reste un vrai ul dans le HTML,
    ce qui garde le sens pour les lecteurs d'ecran. */
 .task-list {
@@ -183,4 +176,33 @@ h1 {
    declare quand meme pour que toutes les variantes existent au meme endroit. */
 .btn-default {
   background-color: #ffffff;
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #52606d;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+.nav-link:hover {
+  background-color: #e4e7eb;
+}
+
+/* La classe active est ajoutee par NavLink, pas par nous. Elle donne un repere
+   visuel immediat sur la page en cours, ce que la seule URL ne fait pas assez bien. */
+.nav-link-active {
+  background-color: #1f2933;
+  color: #ffffff;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
 }

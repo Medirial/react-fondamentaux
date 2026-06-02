@@ -955,3 +955,81 @@ Il suffit d'ajouter la regle CSS et d'utiliser la variante:
 
 Cette extensibilite vient du choix de passer la variante en donnee plutot que de multiplier les
 props booleennes comme `isDanger` ou `isGhost`.
+
+
+## 13 Routes et navigation avec React Router
+
+### Le probleme
+
+L'application tient sur un seul ecran. Ajouter une page de presentation ou une page a propos
+supposerait un etat maison decrivant l'ecran courant, et l'URL resterait la meme partout: aucun
+lien partageable, aucun bouton de retour du navigateur fonctionnel, aucun favori utile.
+
+### Le principe
+
+Un routeur associe des motifs d'URL a des composants. React Router 6 fonctionne avec trois
+briques. `BrowserRouter` rend l'URL courante disponible dans l'arbre. `Routes` et `Route`
+declarent la correspondance entre un chemin et un element. `Link` et `NavLink` produisent de
+vraies balises `a` mais interceptent le clic pour changer d'URL sans recharger la page.
+
+`NavLink` se distingue de `Link` sur un point: il accepte une fonction pour `className` et lui
+passe `isActive`, ce qui evite de comparer l'URL courante a la main.
+
+### Dans le projet
+
+La dependance `react-router-dom` en `^6.26.0` est ajoutee au `package.json` de
+l'etape 13, ce qui impose un nouveau `npm install`.
+
+`src/main.jsx` enveloppe l'application, a l'interieur de `React.StrictMode`:
+
+```jsx
+<BrowserRouter>
+  <App />
+</BrowserRouter>
+```
+
+`src/pages/` recoit `HomePage.jsx`, `TasksPage.jsx`, `AboutPage.jsx` et `NotFoundPage.jsx`. Tout
+le contenu metier de `App` demenage dans `TasksPage` sans changer d'une ligne: etat, deux effets,
+`addTask`, `toggleTask`, `deleteTask` et l'assemblage des composants.
+
+`App.jsx` devient la coquille commune, celle qui reste a l'ecran quand l'URL change:
+
+```jsx
+function navLinkClassName({ isActive }) {
+  return isActive ? 'nav-link nav-link-active' : 'nav-link'
+}
+```
+
+Quatre `Route` sont declarees, dont `path="*"` pour `NotFoundPage`. Sans cette derniere, une
+adresse erronee afficherait une page entierement vide, ce qui ressemble a un bug.
+
+Le routage introduit un effet de bord assume: quitter la page Taches demonte `TasksPage`, donc
+l'etat repart du stockage local au retour. C'est precisement le probleme que le contexte
+resoudra a l'etape 15.
+
+### Piege courant
+
+Sans l'attribut `end` sur le `NavLink` de la racine, `/` est considere actif sur toutes les URL,
+puisqu'elles commencent toutes par un slash. Les trois onglets apparaissent alors actifs en
+permanence.
+
+Le rechargement direct d'une URL profonde comme `/about` echoue sur un serveur statique non
+configure, car aucun fichier ne correspond a ce chemin. En developpement Vite gere ce cas, en
+production le serveur doit renvoyer `index.html` pour toutes les routes.
+
+### Exercice
+
+Empecher l'affichage de la page 404 pour une URL comme `/Tasks` ecrite avec une majuscule.
+
+Solution.
+
+React Router 6 compare les chemins sans tenir compte de la casse, ce cas fonctionne donc deja.
+Pour un chemin reellement different, par exemple un ancien `/todos`, une redirection explicite
+suffit:
+
+```jsx
+<Route path="/todos" element={<Navigate to="/tasks" replace />} />
+```
+
+L'option `replace` remplace l'entree dans l'historique au lieu d'en ajouter une, sans quoi le
+bouton de retour du navigateur renverrait sur l'ancienne adresse en boucle.

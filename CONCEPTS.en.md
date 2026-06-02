@@ -998,3 +998,84 @@ function Button({ children, onClick, variant = 'default', size = 'medium', type 
 
 The default keeps the existing calls valid, and only `.btn-small` needs a new CSS rule. Every
 generic component evolves this way, by small additions driven by real needs.
+
+
+## 13 Routes and navigation with React Router
+
+### The problem
+
+Everything happens on a single screen. A real application has several sections, each with its
+own address, so a user can bookmark a page, share a link or use the back button. Plain anchor
+tags would work but reload the whole page and lose the application state.
+
+### The idea
+
+React Router maps URLs to components. A router component provides the current location to the
+whole tree, `Routes` picks the first matching `Route`, and `Link` or `NavLink` change the URL
+without a page reload. `NavLink` additionally knows whether its target is the active route.
+
+The layout that surrounds the pages, header and navigation, is rendered outside `Routes` and
+therefore stays on screen while the content changes.
+
+### In this project
+
+`react-router-dom` in `^6.26.0` is added to `package.json`, so `npm install` has
+to be run again after checking out this branch.
+
+`src/main.jsx` wraps the application:
+
+```jsx
+<React.StrictMode>
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
+</React.StrictMode>
+```
+
+`src/pages/` is created with four files. `HomePage.jsx` keeps the greeting, the owner line and
+the formatted date. `AboutPage.jsx` is static text about the project. `NotFoundPage.jsx`
+displays a 404 and a `Link` back home. `TasksPage.jsx` receives everything that used to be in
+`App`: the four states, both effects, `addTask`, `toggleTask`, `deleteTask` and the rendering
+of `AddTaskForm`, `TaskStats` and `TaskList`.
+
+`src/App.jsx` becomes the shell. A helper outside the component computes the class:
+
+```js
+function navLinkClassName({ isActive }) {
+  return isActive ? 'nav-link nav-link-active' : 'nav-link'
+}
+```
+
+The header holds three `NavLink` elements, and `<main>` holds the four routes: `/`, `/tasks`,
+`/about` and `*`. The catch all route matters: without it a wrong address renders an entirely
+blank page, which looks like a crash.
+
+The comment at the top of `TasksPage.jsx` flags a real side effect of routing. Leaving the
+page unmounts the component, so its state restarts from `localStorage` on the way back. It is
+acceptable here, and it is exactly the problem the context step will solve.
+
+### Common mistake
+
+Forgetting `end` on the root `NavLink`. Without it, `/` is considered active on every URL,
+since every path starts with a slash, and the Accueil link stays highlighted everywhere.
+
+Using a plain `<a href="/tasks">` instead of `Link` is the other one. It works, but it reloads
+the document, discards the React tree and restarts the application from scratch.
+
+### Exercise
+
+Add a `/stats` route showing the number of tasks, and a matching entry in the navigation.
+
+Solution.
+
+Create `src/pages/StatsPage.jsx` rendering a `TaskStats` fed by its own data source, then
+register it in `App.jsx`:
+
+```jsx
+<Route path="/stats" element={<StatsPage />} />
+```
+
+and add `<NavLink to="/stats" className={navLinkClassName}>Statistiques</NavLink>` next to the
+others. Place the route before `path="*"` so the catch all does not shadow it. Writing this
+page immediately exposes the limitation described above: the task list currently belongs to
+`TasksPage`, so the new page has no way to read it.
