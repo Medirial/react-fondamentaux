@@ -911,3 +911,90 @@ Solution.
 The text is state, so clearing it goes through `setTitle`. The focus is a DOM operation, so it
 goes through the ref. The two concerns sit side by side in the same handler without competing,
 which is exactly the separation this step is about.
+
+
+## 12 Splitting into reusable components
+
+### The problem
+
+`App` has grown into a single file holding the state, the effects, the business rules, the
+list markup, the counter and every button. Two problems follow. Nothing in it can be reused
+elsewhere, and reading it requires holding all of it in mind at once.
+
+### The idea
+
+The common split is between components that know and components that show. A container holds
+state and rules, presentation components receive props and render them. A presentation
+component with no state is trivial to read, to reuse and to test.
+
+The `children` prop is what makes a component truly generic. It contains everything written
+between the opening and closing tags, which lets a button component know nothing about its own
+label.
+
+### In this project
+
+l'etape 12 creates `src/components/` and moves `TaskItem.jsx` and `AddTaskForm.jsx` into
+it, with imports updated. The two files disappear from the root of `src`.
+
+`src/components/TaskList.jsx` receives `tasks`, `onToggle` and `onDelete`, owns the
+`<ul className="task-list">`, the `map` with its `key`, and returns the empty message early
+when `tasks.length === 0`. It forwards the two callbacks without ever calling them.
+
+`src/components/TaskStats.jsx` receives `tasks` and computes `total`, `doneCount` and
+`remaining` on each render. Storing those numbers in state would create a risk of drift with
+the list for no benefit.
+
+`src/components/Button.jsx` is the generic one:
+
+```jsx
+function Button({ children, onClick, variant = 'default', type = 'button', disabled = false }) {
+  return (
+    <button type={type} className={'btn btn-' + variant} onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  )
+}
+```
+
+The default `type` is `button` and not `submit` on purpose: in HTML a button inside a form
+submits by default, which would cause accidental submissions. `TaskItem` uses `<Button>` for
+Basculer and `<Button variant="danger">` for Supprimer, and `AddTaskForm` uses
+`<Button type="submit" disabled={...}>`.
+
+`src/App.jsx` keeps only the state, the effects, `addTask`, `toggleTask`, `deleteTask`, the
+loading and error branches, and the assembly of `AddTaskForm`, `TaskStats` and `TaskList`. It
+no longer contains a single `ul` or `button` tag. Nothing changes for the user.
+
+### Common mistake
+
+Splitting too early or too finely. A component extracted before a second use case exists tends
+to grow the wrong props. `Button` is a good illustration of the opposite approach: `type` and
+`disabled` were added at the moment `AddTaskForm` actually needed them, not before.
+
+The other mistake is having a presentation component reach for the data itself, which
+immediately ties it to one application and cancels the benefit of the split.
+
+### Exercise
+
+Add a `size` prop to `Button` so a caller can render a compact variant, without breaking any
+existing call site.
+
+Solution.
+
+```jsx
+function Button({ children, onClick, variant = 'default', size = 'medium', type = 'button', disabled = false }) {
+  return (
+    <button
+      type={type}
+      className={'btn btn-' + variant + ' btn-' + size}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      {children}
+    </button>
+  )
+}
+```
+
+The default keeps the existing calls valid, and only `.btn-small` needs a new CSS rule. Every
+generic component evolves this way, by small additions driven by real needs.
