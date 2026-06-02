@@ -824,3 +824,90 @@ call it from the mount effect and from the button:
 
 `loadTasks` must start with `setError(null)` and `setIsLoading(true)`, otherwise the previous
 error stays on screen and the list never comes back even when the second attempt succeeds.
+
+
+## 11 DOM references with useRef
+
+### The problem
+
+Two needs do not fit the state model. Putting the cursor in the input after an add is a direct
+manipulation of a DOM node, and React owns those nodes, so there is no element to query safely.
+Counting how many tasks were added during the session is a value that must survive renders but
+must not cause one, since nothing on screen depends on it.
+
+### The idea
+
+`useRef` returns a stable object whose `current` property survives every render and never
+triggers one when it changes. Attached to a JSX element through the `ref` attribute, React
+fills `current` with the real DOM node. Used alone, it is an ordinary mutable box.
+
+The rule of thumb is simple: if changing the value should update the screen, it is state; if
+not, it is a ref.
+
+### In this project
+
+`src/AddTaskForm.jsx` declares both kinds:
+
+```js
+const inputRef = useRef(null)
+const addedCountRef = useRef(0)
+```
+
+`inputRef` is wired to the field with `ref={inputRef}` on the `<input>`. An effect with an
+empty dependency array focuses it on mount:
+
+```js
+useEffect(() => {
+  inputRef.current.focus()
+}, [])
+```
+
+The focus call belongs in an effect rather than in the component body, because at the time the
+body runs the DOM node does not exist yet. `handleSubmit` ends with a second
+`inputRef.current.focus()`, so a user adding several tasks in a row never has to click back
+into the field.
+
+The counter demonstrates the other side:
+
+```js
+addedCountRef.current += 1
+console.log('Taches ajoutees depuis l ouverture', addedCountRef.current)
+```
+
+The number rises in the console and nothing on screen moves because of it, which is the point
+of the demonstration. No other file changes at this step.
+
+### Common mistake
+
+Trying to display a ref value in the markup. Writing `<p>{addedCountRef.current}</p>` compiles
+and shows the initial value, then stays frozen, because updating a ref does not schedule a
+render. The value on screen only refreshes by accident, when something else triggers a render.
+
+Reading `ref.current` during the first render is the other trap: it is still `null` at that
+point, since React only attaches the node after the render is committed.
+
+### Exercise
+
+Clear the input and refocus it when the user presses Escape while the field is focused.
+
+Solution.
+
+```jsx
+<input
+  type="text"
+  ref={inputRef}
+  value={title}
+  onChange={(event) => setTitle(event.target.value)}
+  onKeyDown={(event) => {
+    if (event.key === 'Escape') {
+      setTitle('')
+      inputRef.current.focus()
+    }
+  }}
+  placeholder="Nouvelle tache"
+/>
+```
+
+The text is state, so clearing it goes through `setTitle`. The focus is a DOM operation, so it
+goes through the ref. The two concerns sit side by side in the same handler without competing,
+which is exactly the separation this step is about.

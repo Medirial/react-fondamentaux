@@ -13,7 +13,7 @@ exercise completed.
 - [x] step-08-levee-d-etat : moves the form into AddTaskForm and keeps the shared list in App
 - [x] step-09-useeffect-localstorage : reads and writes localStorage in two effects with the right dependency arrays
 - [x] step-10-appel-api : seeds the list from a public API with loading and error states
-- [ ] step-11-useref : focuses the input with a DOM ref and counts additions in a mutable ref
+- [x] step-11-useref : focuses the input with a DOM ref and counts additions in a mutable ref
 - [ ] step-12-composants-reutilisables : splits the UI into TaskList, TaskStats and a generic Button with children
 - [ ] step-13-react-router : adds four routes, a shell layout and NavLink based navigation
 - [ ] step-14-parametres-url : adds a task detail route read with useParams and a return button using useNavigate
