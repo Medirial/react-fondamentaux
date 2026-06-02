@@ -161,3 +161,19 @@ h1 {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.status {
+  color: #52606d;
+  font-style: italic;
+  padding: 12px 0;
+}
+
+/* Un message d'erreur doit se distinguer d'un message d'attente au premier coup
+   d'oeil, sinon l'utilisateur continue d'attendre quelque chose qui n'arrivera pas. */
+.status-error {
+  color: #9b1c1c;
+  font-style: normal;
+  background-color: #fde8e8;
+  border-radius: 6px;
+  padding: 12px;
+}

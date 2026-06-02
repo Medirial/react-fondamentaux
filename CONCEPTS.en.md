@@ -737,3 +737,90 @@ No manual call to `localStorage.removeItem` is needed. Setting the state to an e
 produces a new reference, the write effect runs because `tasks` changed, and it stores `[]`.
 Letting the effect stay the single place that writes to the store is what keeps React state
 and the browser store from drifting apart.
+
+
+## 10 Calling a public API
+
+### The problem
+
+On a fresh browser there is nothing in `localStorage`, and three hard coded tasks are a poor
+starting point. Real data comes from a server, and a network call is neither instant nor
+reliable. The interface has to describe two situations that cannot be ignored: waiting, and
+failing.
+
+### The idea
+
+A `fetch` belongs in an effect, not in the render body, because it is a side effect and because
+it must not restart on every render. Alongside the data, two extra pieces of state describe the
+request itself: whether it is in flight, and whether it failed. The rendering then becomes a
+choice between three cases: loading, error, or data.
+
+`fetch` only rejects on network failure. A 404 or a 500 still resolves, so `response.ok` has to
+be checked explicitly.
+
+### In this project
+
+`src/App.jsx` declares `API_URL` pointing at
+`https://jsonplaceholder.typicode.com/todos?_limit=5` and two new states, `isLoading` and
+`error`. The mount effect from step 09 is extended: if `localStorage` holds tasks they are used
+and the effect returns early, otherwise the request starts.
+
+```js
+fetch(API_URL)
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error('Reponse invalide du serveur')
+    }
+
+    return response.json()
+  })
+  .then((items) => {
+    setTasks(items.map((item) => ({ id: item.id, title: item.title, done: item.completed })))
+  })
+  .catch((fetchError) => {
+    setError(fetchError.message)
+  })
+  .finally(() => {
+    setIsLoading(false)
+    setIsLoaded(true)
+  })
+```
+
+The mapping matters as much as the request. The server sends `completed`, the application uses
+`done`. Translating once at the boundary stops the server vocabulary from spreading everywhere.
+
+The markup gains `{isLoading && <p className="status">Chargement des taches...</p>}` and
+`{error !== null && <p className="status status-error">{error}</p>}`, with the list rendered
+only when neither applies. The add form stays visible in every case: even with an unreachable
+server, nothing prevents the user from typing their own tasks.
+
+### Common mistake
+
+Making the effect callback itself `async`. An `async` function returns a promise, and React
+expects an effect to return either nothing or a cleanup function, so it would try to treat the
+promise as cleanup. The fix is either the `.then` chain used here, or an `async` function
+declared inside the effect and called immediately.
+
+Forgetting `setIsLoading(false)` in the failure path is the other classic, and it leaves a
+spinner turning forever.
+
+### Exercise
+
+Add a retry button that appears with the error message and starts the request again.
+
+Solution.
+
+Extract the request into a named function inside the component, for example `loadTasks()`,
+call it from the mount effect and from the button:
+
+```jsx
+{error !== null && (
+  <>
+    <p className="status status-error">{error}</p>
+    <button type="button" className="btn" onClick={loadTasks}>Reessayer</button>
+  </>
+)}
+```
+
+`loadTasks` must start with `setError(null)` and `setIsLoading(true)`, otherwise the previous
+error stays on screen and the list never comes back even when the second attempt succeeds.

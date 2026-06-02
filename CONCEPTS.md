@@ -711,3 +711,88 @@ useEffect(() => {
 
 Les deux ecritures repondent au meme declencheur et partagent donc le meme effet. Un effet separe
 n'aurait de sens que si sa liste de dependances differait.
+
+
+## 10 Appel a une API publique
+
+### Le probleme
+
+Un premier lancement sur un navigateur vierge affiche trois taches ecrites en dur dans le code.
+Les vraies donnees viennent d'un serveur, et un appel reseau n'est ni instantane ni fiable:
+l'interface doit dire qu'elle attend, et dire ce qui s'est passe en cas d'echec.
+
+### Le principe
+
+Un appel reseau est un effet de bord, il trouve donc sa place dans un `useEffect`. Autour de lui,
+deux etats decrivent les situations que l'on ne peut pas ignorer: l'attente et l'erreur. Le rendu
+se lit alors comme une machine a trois cas, chargement, erreur, donnees.
+
+Le format d'un serveur n'est presque jamais le format interne de l'application. Traduire les
+donnees des leur arrivee, en un seul endroit, evite de laisser un vocabulaire etranger se
+propager dans tous les composants.
+
+### Dans le projet
+
+`src/App.jsx` ajoute `isLoading` et `error`, puis complete le premier effet: si le
+stockage local contient des taches, on les utilise et on s'arrete la, sinon on interroge l'API.
+
+```jsx
+fetch(API_URL)
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error('Reponse invalide du serveur')
+    }
+
+    return response.json()
+  })
+  .then((items) => {
+    setTasks(
+      items.map((item) => ({ id: item.id, title: item.title, done: item.completed })),
+    )
+  })
+  .catch((fetchError) => setError(fetchError.message))
+  .finally(() => {
+    setIsLoading(false)
+    setIsLoaded(true)
+  })
+```
+
+La traduction `completed` vers `done` a lieu une seule fois, ici. Le rendu affiche
+`<p className="status">Chargement des taches...</p>` pendant l'attente, un paragraphe
+`status-error` en cas d'echec, et la liste sinon. Le formulaire d'ajout reste visible en toutes
+circonstances: meme serveur injoignable, l'utilisateur peut saisir ses propres taches.
+
+L'effet d'ecriture de l'etape 09 continue de fonctionner et enregistre les taches recuperees.
+
+### Piege courant
+
+`fetch` ne rejette pas sa promesse sur un code 404 ou 500, il la resout normalement. Sans le test
+`response.ok`, on tenterait de lire une page d'erreur comme si c'etait la liste attendue, et
+l'echec se manifesterait bien plus loin sous une forme incomprehensible.
+
+Un effet asynchrone peut aussi se terminer apres le demontage du composant. Sur un simple
+chargement initial le risque reste theorique, mais des qu'un effet se relance sur changement de
+dependance, il faut annuler la requete precedente avec `AbortController`.
+
+### Exercice
+
+Afficher un bouton Reessayer sous le message d'erreur, qui relance le chargement depuis l'API.
+
+Solution.
+
+Extraire le corps du `fetch` dans une fonction `loadTasks` declaree dans le composant, appelee
+par l'effet au montage et par le bouton:
+
+```jsx
+{error !== null && (
+  <>
+    <p className="status status-error">{error}</p>
+    <button type="button" className="btn" onClick={loadTasks}>
+      Reessayer
+    </button>
+  </>
+)}
+```
+
+`loadTasks` commence par `setError(null)` et `setIsLoading(true)`, faute de quoi l'ancien message
+resterait affiche pendant la nouvelle tentative.
