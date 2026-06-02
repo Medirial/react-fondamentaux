@@ -1033,3 +1033,85 @@ suffit:
 
 L'option `replace` remplace l'entree dans l'historique au lieu d'en ajouter une, sans quoi le
 bouton de retour du navigateur renverrait sur l'ancienne adresse en boucle.
+
+
+## 14 Parametres d'URL et navigation programmee
+
+### Le probleme
+
+Chaque tache merite sa propre adresse, partageable et rechargeable. Il faut donc une route dont
+une partie du chemin varie, un moyen de lire cette partie variable dans le composant, et un moyen
+de changer d'URL depuis du code plutot que depuis un clic sur un lien.
+
+### Le principe
+
+Un segment dynamique se declare avec deux-points dans le chemin, par exemple `/tasks/:id`. Le
+hook `useParams` retourne un objet contenant ces segments. Leur valeur vient de l'URL, c'est donc
+toujours une chaine de caracteres, meme quand elle represente un nombre.
+
+`useNavigate` retourne une fonction qui declenche un changement d'URL depuis du code. Elle accepte
+un chemin, ou un entier relatif comme `-1` pour revenir en arriere dans l'historique.
+
+### Dans le projet
+
+`src/pages/TaskDetailPage.jsx` combine les deux hooks:
+
+```jsx
+const { id } = useParams()
+const navigate = useNavigate()
+
+const task = tasks.find((item) => String(item.id) === id)
+```
+
+Le `String()` est indispensable: `task.id` est un nombre, `id` une chaine, et une comparaison
+stricte entre les deux echouerait toujours. Quand aucune tache ne correspond, la page affiche un
+message et un `Link` vers `/tasks` plutot qu'un ecran vide.
+
+Le bouton Retour utilise `navigate('/tasks')` plutot que `navigate(-1)`, car l'utilisateur peut
+etre arrive par un lien direct et n'avoir aucune page precedente pertinente.
+
+Pour que la page detail dispose des donnees, l'etat remonte de `TasksPage` vers
+`src/App.jsx`, qui le transmet aux deux elements de route. C'est la regle de
+l'etape 08 appliquee un cran plus haut. `TasksPage` ne detient plus rien et se contente de
+redistribuer ses props vers `AddTaskForm`, `TaskStats` et `TaskList`.
+
+Le commentaire du code nomme ce phenomene: ces props traversent `App`, puis la page, puis
+`TaskList`, avant d'atteindre le composant qui s'en sert vraiment. C'est du forage de props, et
+c'est exactement ce que l'etape 15 supprimera.
+
+`src/components/TaskItem.jsx` ajoute le lien vers le detail:
+
+```jsx
+<Link to={'/tasks/' + id} className="task-link">Details</Link>
+```
+
+Le clic de demonstration des etapes 05 et 06 disparait au profit de ce lien: le `li` n'ecoute plus
+rien, `cursor: pointer` quitte `.task-item`, et `src/index.css` recoit `.task-link` et
+`.task-detail`. `handleDeleteClick` perd du meme coup son parametre `event` et son
+`stopPropagation`, puisqu'il n'y a plus aucun gestionnaire au-dessus a arreter.
+
+### Piege courant
+
+Comparer `task.id === id` sans conversion donne une liste toujours vide de resultats, sans
+message d'erreur. Le symptome, une page Tache introuvable systematique, ne designe pas sa cause.
+
+Placer la route `*` avant `/tasks/:id` fait attraper toutes les URL par le joker. React Router 6
+classe les routes par specificite et tolere cet ordre, mais rester explicite evite les mauvaises
+surprises lors d'une reorganisation.
+
+### Exercice
+
+Ajouter un bouton Supprimer sur la page de detail qui efface la tache et revient a la liste.
+
+Solution.
+
+```jsx
+function handleDelete() {
+  onDelete(task.id)
+  navigate('/tasks')
+}
+```
+
+L'ordre compte. Naviguer d'abord puis supprimer fonctionnerait aussi, mais supprimer sans naviguer
+laisserait la page affichee sur une tache qui n'existe plus, et le prochain rendu basculerait sur
+le message Tache introuvable.

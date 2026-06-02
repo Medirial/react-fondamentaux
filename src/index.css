@@ -53,8 +53,6 @@ h1 {
   padding: 0;
 }
 
-/* La ligne entiere reagit au clic, le curseur doit donc l'annoncer sur toute sa
-   largeur et pas seulement sur le titre. */
 .task-item {
   display: flex;
   align-items: center;
@@ -62,7 +60,6 @@ h1 {
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid #d9dee4;
-  cursor: pointer;
 }
 
 .task-title {
@@ -205,4 +202,19 @@ h1 {
 h2 {
   font-size: 20px;
   margin: 0 0 12px;
+}
+
+.task-link {
+  font-size: 13px;
+  color: #2f6feb;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.task-link:hover {
+  text-decoration: underline;
+}
+
+.task-detail .btn {
+  margin-right: 8px;
 }

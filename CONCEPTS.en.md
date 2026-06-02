@@ -1079,3 +1079,84 @@ and add `<NavLink to="/stats" className={navLinkClassName}>Statistiques</NavLink
 others. Place the route before `path="*"` so the catch all does not shadow it. Writing this
 page immediately exposes the limitation described above: the task list currently belongs to
 `TasksPage`, so the new page has no way to read it.
+
+
+## 14 URL parameters and programmatic navigation
+
+### The problem
+
+Four fixed routes are not enough. A detail page exists once per task, and nobody is going to
+declare a route per identifier. The address has to carry the identifier itself. And once the
+user acts on that page, the application needs to send them back without waiting for a click on
+a link.
+
+### The idea
+
+A route path can contain a dynamic segment, written `:id`. `useParams` reads those segments in
+the target component. What comes out of the URL is always a string, whatever the data type
+behind it.
+
+`useNavigate` returns a function that changes the URL from code, which is what `Link` does on
+click. It takes either a path or a number, `navigate(-1)` meaning one step back in history.
+
+### In this project
+
+`src/pages/TaskDetailPage.jsx` reads the parameter and finds the task:
+
+```js
+const { id } = useParams()
+const navigate = useNavigate()
+
+const task = tasks.find((item) => String(item.id) === id)
+```
+
+The `String()` conversion is the reason the comparison works: `item.id` is a number, `id` from
+the URL is a string. When no task matches, the page returns early with a message and a `Link`
+to `/tasks`. Otherwise it shows the title, the status badge, a Basculer button calling
+`onToggle(task.id)` and a Retour button calling `navigate('/tasks')`.
+
+For the detail page to have data, the state moves from `TasksPage` up to `src/App.jsx`, which
+now owns `tasks`, both effects and the three action functions. It passes them down explicitly:
+
+```jsx
+<Route path="/tasks" element={<TasksPage tasks={tasks} isLoading={isLoading} error={error}
+  onAddTask={addTask} onToggle={toggleTask} onDelete={deleteTask} />} />
+<Route path="/tasks/:id" element={<TaskDetailPage tasks={tasks} onToggle={toggleTask} />} />
+```
+
+The comment in the file names what is happening: these props cross `App`, then the page, then
+`TaskList`, before reaching the component that actually uses them. That is prop drilling, and
+it is precisely what the next step removes.
+
+`src/components/TaskItem.jsx` gains `<Link to={'/tasks/' + id} className="task-link">Details</Link>`.
+`src/index.css` gains `.task-link` and `.task-detail`. The demonstration click of steps 05 and
+06 gives way to that link: the `li` no longer listens, `.task-item` loses its `cursor: pointer`,
+and `handleDeleteClick` drops its `event` parameter along with its `stopPropagation`, since no
+handler above it is left to stop.
+
+### Common mistake
+
+Comparing the URL parameter directly with a numeric identifier. `task.id === id` is always
+false when `id` is `"3"` and `task.id` is `3`, and the page shows the not found message for
+every task. Convert one side explicitly, either with `String()` or with `Number()`.
+
+The second one is putting the wildcard route before the parameterised one. Order matters less
+in Router 6 than in Router 5, but declaring the specific routes first stays the safe habit.
+
+### Exercise
+
+Make the Retour button go back to the previous page in history instead of always to `/tasks`,
+and explain when that is a bad idea.
+
+Solution.
+
+```jsx
+<button type="button" className="btn btn-default" onClick={() => navigate(-1)}>
+  Retour
+</button>
+```
+
+`navigate(-1)` replays the browser history. It feels natural when the user arrived by clicking
+Details in the list. It breaks when they arrived from a bookmark or a shared link, since the
+previous entry belongs to another site or does not exist. That is why the delivered code uses
+an explicit destination.
