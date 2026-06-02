@@ -796,3 +796,79 @@ par l'effet au montage et par le bouton:
 
 `loadTasks` commence par `setError(null)` et `setIsLoading(true)`, faute de quoi l'ancien message
 resterait affiche pendant la nouvelle tentative.
+
+
+## 11 References DOM avec useRef
+
+### Le probleme
+
+Apres avoir ajoute une tache, l'utilisateur doit recliquer dans le champ pour en saisir une
+autre. Donner le focus est une action sur un noeud DOM reel, pas une description d'affichage:
+aucune prop ne l'exprime. Par ailleurs, compter les ajouts avec `useState` provoquerait un rendu
+a chaque incrementation, pour une valeur que personne n'affiche.
+
+### Le principe
+
+`useRef` retourne un objet stable dont la propriete `current` survit aux rendus. Deux usages en
+decoulent. Branche sur l'attribut `ref` d'un element, il recoit le noeud DOM que React a cree, ce
+qui donne acces aux methodes imperatives comme `focus` ou `scrollIntoView`. Utilise seul, il sert
+de case memoire mutable.
+
+La difference avec `useState` tient en une phrase: modifier une ref ne declenche aucun rendu. Une
+valeur affichee a l'ecran doit donc rester dans un etat, jamais dans une ref.
+
+### Dans le projet
+
+`src/AddTaskForm.jsx` illustre les deux usages cote a cote:
+
+```jsx
+const inputRef = useRef(null)
+const addedCountRef = useRef(0)
+
+useEffect(() => {
+  inputRef.current.focus()
+}, [])
+```
+
+L'attribut `ref={inputRef}` est pose sur l'input. Le focus est une manipulation directe du DOM,
+il n'a donc pas sa place dans le corps du composant mais bien dans un effet, execute une fois au
+montage.
+
+`handleSubmit` rend le focus au champ apres chaque ajout et incremente le compteur:
+
+```jsx
+addedCountRef.current += 1
+console.log('Taches ajoutees depuis l ouverture', addedCountRef.current)
+inputRef.current.focus()
+```
+
+Le compteur n'apparait que dans la console, ce qui est precisement la demonstration: sa valeur
+augmente sans qu'aucun rendu ne soit declenche. Aucun autre fichier n'est modifie a cette etape.
+
+### Piege courant
+
+`inputRef.current` vaut `null` pendant le premier rendu, puisque React n'a pas encore cree le
+noeud. Y acceder dans le corps du composant leve une erreur. La regle est de ne lire une ref DOM
+que dans un effet ou dans un gestionnaire d'evenement.
+
+Second piege, plus insidieux: se servir d'une ref pour stocker une donnee qui finit par etre
+affichee. Le rendu suivant montrera la valeur, mais seulement si autre chose l'a declenche, ce
+qui produit un affichage en retard d'un temps.
+
+### Exercice
+
+Vider le champ et lui rendre le focus lorsque l'utilisateur appuie sur la touche Echap.
+
+Solution.
+
+```jsx
+function handleKeyDown(event) {
+  if (event.key === 'Escape') {
+    setTitle('')
+    inputRef.current.focus()
+  }
+}
+```
+
+Le gestionnaire se pose sur l'input avec `onKeyDown={handleKeyDown}`. La lecture de
+`inputRef.current` y est sure, puisqu'un evenement clavier suppose que le noeud existe deja.
