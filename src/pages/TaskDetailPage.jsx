@@ -1,6 +1,13 @@
+import { useContext } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { TasksContext } from '../context/TasksContext.jsx'
 
-function TaskDetailPage({ tasks, onToggle }) {
+// La signature est vide et ce n'est pas un oubli: c'est le routeur qui instancie
+// cette page, il n'a aucun moyen de lui passer des props. Elle va donc chercher
+// elle-meme les taches la ou elles sont rangees.
+function TaskDetailPage() {
+  const { tasks, toggleTask } = useContext(TasksContext)
+
   // useParams lit les segments dynamiques declares dans le chemin de la route.
   // Ce que l'on recupere vient de l'URL, donc c'est toujours une chaine de caracteres,
   // d'ou le String() sur l'identifiant de la tache avant comparaison.
@@ -29,7 +36,9 @@ function TaskDetailPage({ tasks, onToggle }) {
         </span>
       </p>
 
-      <button type="button" className="btn btn-default" onClick={() => onToggle(task.id)}>
+      {/* toggleTask agit sur l'etat unique partage avec la liste, donc basculer ici
+          se voit immediatement sur la page des taches au retour. */}
+      <button type="button" className="btn btn-default" onClick={() => toggleTask(task.id)}>
         Basculer
       </button>
 

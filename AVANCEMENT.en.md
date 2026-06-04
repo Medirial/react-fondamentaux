@@ -17,7 +17,7 @@ exercise completed.
 - [x] step-12-composants-reutilisables : splits the UI into TaskList, TaskStats and a generic Button with children
 - [x] step-13-react-router : adds four routes, a shell layout and NavLink based navigation
 - [x] step-14-parametres-url : adds a task detail route read with useParams and a return button using useNavigate
-- [ ] step-15-usecontext : moves the task state into TasksProvider and removes the prop chain
+- [x] step-15-usecontext : moves the task state into TasksProvider and removes the prop chain
 - [ ] step-16-usereducer : centralises the state transitions in a pure tasksReducer driven by actions
 - [ ] step-17-usememo-usecallback : memoises the filtered list, the stats and the context value, and wraps TaskItem in React.memo
 - [ ] step-18-custom-hook : extracts useTasks and useDocumentTitle and uses them in every page

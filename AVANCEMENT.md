@@ -16,7 +16,7 @@ Une ligne par branche, dans l'ordre du parcours. Cochez une etape quand son code
 - [x] step-12-composants-reutilisables : decouper l'interface en TaskList, TaskStats et un Button generique base sur children
 - [x] step-13-react-router : introduire BrowserRouter, quatre routes et une navigation par NavLink
 - [x] step-14-parametres-url : ouvrir une page de detail via useParams et revenir en arriere avec useNavigate
-- [ ] step-15-usecontext : remplacer la transmission de props en chaine par un TasksProvider et useContext
+- [x] step-15-usecontext : remplacer la transmission de props en chaine par un TasksProvider et useContext
 - [ ] step-16-usereducer : centraliser les transitions d'etat dans un reducer pur et des actions typees
 - [ ] step-17-usememo-usecallback : memoiser le filtrage, les statistiques, les callbacks du contexte et memoiser TaskItem
 - [ ] step-18-custom-hook : extraire useTasks et useDocumentTitle pour reutiliser la logique dans les pages
