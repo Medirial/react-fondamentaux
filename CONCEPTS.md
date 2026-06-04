@@ -1115,3 +1115,87 @@ function handleDelete() {
 L'ordre compte. Naviguer d'abord puis supprimer fonctionnerait aussi, mais supprimer sans naviguer
 laisserait la page affichee sur une tache qui n'existe plus, et le prochain rendu basculerait sur
 le message Tache introuvable.
+
+
+## 15 Contexte partage avec useContext
+
+### Le probleme
+
+L'etat des taches vit dans `App`, mais il est utilise par `TasksPage`, par `TaskDetailPage`, et
+plus bas encore par `TaskList` et `TaskItem`. Chaque niveau intermediaire doit declarer, recevoir
+et retransmettre des props qui ne le concernent pas. Ajouter une donnee oblige a modifier tous
+ces niveaux, ce qui est du travail sans valeur.
+
+### Le principe
+
+Un contexte cree un canal direct entre un fournisseur place haut dans l'arbre et n'importe quel
+composant situe en dessous. `createContext` declare le canal, un composant `Provider` y depose
+une valeur, `useContext` la lit sans intermediaire.
+
+Le contexte convient aux donnees vraiment transversales, celles dont beaucoup de composants
+eloignes ont besoin. Il n'est pas un remplacement general des props: un composant qui lit un
+contexte devient inutilisable en dehors de son fournisseur, ce qui reduit sa reutilisabilite.
+
+### Dans le projet
+
+`src/context/TasksContext.jsx` rassemble tout ce qui etait dans `App`: les quatre
+etats, les deux effets et les trois fonctions de modification.
+
+```jsx
+export const TasksContext = createContext(null)
+
+export function TasksProvider({ children }) {
+  ...
+  return (
+    <TasksContext.Provider
+      value={{ tasks, isLoading, error, addTask, toggleTask, deleteTask }}
+    >
+      {children}
+    </TasksContext.Provider>
+  )
+}
+```
+
+La valeur par defaut `null` n'est pas anodine: un composant qui lirait ce contexte hors du
+fournisseur obtiendrait `null`, et l'erreur serait immediate plutot que silencieuse. On remarque
+aussi que `isLoaded` n'est pas expose, car c'est un detail interne de la persistance.
+
+`src/main.jsx` place `TasksProvider` a l'interieur de `BrowserRouter`: le fournisseur pourrait un
+jour avoir besoin de l'URL, alors que le routeur n'a jamais besoin des taches.
+
+`src/App.jsx` redevient une coquille de navigation, ses elements de route n'ont plus aucune prop.
+`TasksPage` et `TaskDetailPage` lisent directement ce dont elles ont besoin:
+
+```jsx
+const { tasks, isLoading, error, addTask, toggleTask, deleteTask } = useContext(TasksContext)
+```
+
+`TaskList`, `TaskItem`, `TaskStats`, `AddTaskForm` et `Button` restent volontairement des
+composants de presentation alimentes par props, ce qui les garde testables et reutilisables.
+
+### Piege courant
+
+Tout mettre en contexte est le reflexe suivant, et c'est une erreur. Chaque changement de valeur
+du fournisseur fait re-rendre tous ses consommateurs. Un contexte qui contiendrait aussi la
+saisie en cours du formulaire declencherait un rendu general a chaque frappe.
+
+Oublier d'envelopper l'application par le fournisseur produit un `null` puis une erreur de
+destructuration, dont le message ne mentionne ni le contexte ni le fournisseur.
+
+### Exercice
+
+Exposer dans le contexte le nombre de taches restantes, sans le recalculer dans chaque page.
+
+Solution.
+
+```jsx
+const remaining = tasks.filter((task) => !task.done).length
+
+return (
+  <TasksContext.Provider
+    value={{ tasks, remaining, isLoading, error, addTask, toggleTask, deleteTask }}
+  >
+```
+
+La valeur est derivee de `tasks`, elle ne doit surtout pas devenir un etat supplementaire. Un
+`useState` en parallele exigerait une synchronisation manuelle a chaque modification.

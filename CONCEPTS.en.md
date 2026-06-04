@@ -1160,3 +1160,81 @@ Solution.
 Details in the list. It breaks when they arrived from a bookmark or a shared link, since the
 previous entry belongs to another site or does not exist. That is why the delivered code uses
 an explicit destination.
+
+
+## 15 Shared context with useContext
+
+### The problem
+
+After step 14, `App` holds the task state and hands it to the routes, which hand it to the
+pages, which hand it to `TaskList`, which hands it to `TaskItem`. Most of these components do
+not use the values at all, they only carry them. Adding one field to the state means editing
+four files that do not care about it.
+
+### The idea
+
+A context is a value published at one point in the tree and readable at any depth below,
+without passing through the components in between. `createContext` creates the channel, a
+provider component supplies the value, and `useContext` reads it.
+
+The price is coupling: a component that reads a context can no longer be rendered outside its
+provider. That is why context suits application wide concerns, such as the current user, a
+theme or, here, the task list, rather than every prop that happens to travel two levels.
+
+### In this project
+
+`src/context/TasksContext.jsx` is created and becomes the owner of everything
+that used to live in `App`: the four states, the mount effect that reads `localStorage` then
+falls back to the API, the write effect, and `addTask`, `toggleTask`, `deleteTask`.
+
+```js
+export const TasksContext = createContext(null)
+```
+
+The default value `null` is a deliberate choice. A component reading the context outside the
+provider gets `null`, and the failure is immediate rather than silent.
+
+The provider exposes a precise shape:
+
+```jsx
+<TasksContext.Provider value={{ tasks, isLoading, error, addTask, toggleTask, deleteTask }}>
+  {children}
+</TasksContext.Provider>
+```
+
+`isLoaded` is deliberately not exposed. It is an internal detail of the persistence logic and
+no page needs to know about it.
+
+`src/main.jsx` nests the providers: `BrowserRouter` outside, `TasksProvider` inside, because
+the task provider might one day need the URL while the router never needs the tasks.
+
+`src/App.jsx` drops all state and all route props, so the elements go back to `<TasksPage />`
+and `<TaskDetailPage />`. `TasksPage.jsx` and `TaskDetailPage.jsx` read what they need with
+`useContext(TasksContext)`. `TaskList`, `TaskItem`, `TaskStats`, `AddTaskForm` and `Button`
+stay presentation components fed by props from the pages, which keeps them reusable.
+
+### Common mistake
+
+Putting everything into a single context because it is convenient. Every consumer re-renders
+whenever any part of the value changes, so an unrelated field added to the same context makes
+half the tree render for nothing.
+
+Forgetting the provider is the other one, and it is why the `null` default matters: the error
+appears at the destructuring line rather than as a mysterious `undefined` further away.
+
+### Exercise
+
+Add a `taskCount` field to the context value and display it in the navigation bar.
+
+Solution.
+
+In the provider, add `tasks.length` to the exposed object:
+
+```jsx
+value={{ tasks, taskCount: tasks.length, isLoading, error, addTask, toggleTask, deleteTask }}
+```
+
+then in `App.jsx`, read it with `const { taskCount } = useContext(TasksContext)` and render
+`<span className="nav-count">{taskCount}</span>` next to the Taches link. `App` is inside the
+provider, since `main.jsx` wraps it, so the read is legal. This is the concrete gain of the
+step: the header gets the number without a single new prop anywhere.
