@@ -1,12 +1,12 @@
-import { useContext } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { TasksContext } from '../context/TasksContext.jsx'
+import { useTasks } from '../hooks/useTasks.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 
 // La signature est vide et ce n'est pas un oubli: c'est le routeur qui instancie
 // cette page, il n'a aucun moyen de lui passer des props. Elle va donc chercher
 // elle-meme les taches la ou elles sont rangees.
 function TaskDetailPage() {
-  const { tasks, toggleTask } = useContext(TasksContext)
+  const { tasks, toggleTask } = useTasks()
 
   // useParams lit les segments dynamiques declares dans le chemin de la route.
   // Ce que l'on recupere vient de l'URL, donc c'est toujours une chaine de caracteres,
@@ -15,6 +15,10 @@ function TaskDetailPage() {
   const navigate = useNavigate()
 
   const task = tasks.find((item) => String(item.id) === id)
+
+  // Le hook est appele avant le return anticipe: un hook ne doit jamais se retrouver
+  // derriere une condition, sinon l'ordre des appels change d'un rendu a l'autre.
+  useDocumentTitle(task === undefined ? 'Tache introuvable' : task.title)
 
   if (task === undefined) {
     return (

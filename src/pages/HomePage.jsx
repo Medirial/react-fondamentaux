@@ -1,6 +1,13 @@
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+
 // Une page n'a rien de special: c'est un composant comme les autres. C'est le fait
 // d'etre citee dans une Route qui lui donne son statut de page, pas son code.
 function HomePage() {
+  // Vu d'ici, rien ne distingue useDocumentTitle d'un hook natif: meme place en haut
+  // du composant, meme interdiction de l'appeler dans une condition. Le useEffect
+  // qu'il contient reste cache dans le hook, la page n'a pas a le connaitre.
+  useDocumentTitle('Accueil')
+
   const owner = 'Mon espace de travail'
   const today = new Date()
 
