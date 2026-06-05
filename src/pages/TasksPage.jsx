@@ -1,15 +1,45 @@
-import { useContext } from 'react'
+import { useContext, useState, useMemo } from 'react'
 import { TasksContext } from '../context/TasksContext.jsx'
 import AddTaskForm from '../components/AddTaskForm.jsx'
 import TaskList from '../components/TaskList.jsx'
 import TaskStats from '../components/TaskStats.jsx'
 
 function TasksPage() {
-  // Le contexte se lit la ou on en a besoin, sans que les composants intermediaires
-  // aient a transporter quoi que ce soit. En echange, ce composant n'est plus utilisable
-  // hors du fournisseur: c'est le compromis assume du contexte.
   const { tasks, isLoading, error, addTask, toggleTask, deleteTask } =
     useContext(TasksContext)
+
+  const [filter, setFilter] = useState('all')
+  const [search, setSearch] = useState('')
+
+  // Sans useMemo, ce filtrage serait refait a chaque frappe dans le champ de recherche
+  // mais aussi a chaque rendu declenche par autre chose. Ici il ne se relance que si
+  // les taches, le filtre ou la recherche changent vraiment.
+  const visibleTasks = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+
+    return tasks.filter((task) => {
+      if (filter === 'todo' && task.done) {
+        return false
+      }
+
+      if (filter === 'done' && !task.done) {
+        return false
+      }
+
+      return task.title.toLowerCase().includes(needle)
+    })
+  }, [tasks, filter, search])
+
+  // Memoiser ce petit objet a un autre interet: il garde la meme reference tant que
+  // tasks ne bouge pas, donc TaskStats ne re-rend pas pour rien.
+  const stats = useMemo(
+    () => ({ total: tasks.length, done: tasks.filter((task) => task.done).length }),
+    [tasks],
+  )
+
+  function filterClassName(value) {
+    return filter === value ? 'btn btn-default filter-active' : 'btn btn-default'
+  }
 
   return (
     <section>
@@ -17,17 +47,35 @@ function TasksPage() {
 
       <AddTaskForm onAddTask={addTask} />
 
+      {/* La memoisation a un cout en memoire et en lisibilite. Sur trois taches elle
+          ne sert a rien, on la met en place ici parce que la liste est destinee a
+          grandir et que le raisonnement est le meme a toutes les tailles. */}
+      <div className="filters">
+        <button type="button" className={filterClassName('all')} onClick={() => setFilter('all')}>
+          Toutes
+        </button>
+        <button type="button" className={filterClassName('todo')} onClick={() => setFilter('todo')}>
+          A faire
+        </button>
+        <button type="button" className={filterClassName('done')} onClick={() => setFilter('done')}>
+          Terminees
+        </button>
+        <input
+          type="text"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Rechercher"
+        />
+      </div>
+
       {isLoading && <p className="status">Chargement des taches...</p>}
 
       {error !== null && <p className="status status-error">{error}</p>}
 
       {!isLoading && error === null && (
         <>
-          {/* TaskStats et TaskList restent de purs composants d'affichage. On leur
-              passe des props plutot que de leur faire lire le contexte, pour qu'ils
-              restent testables et reutilisables ailleurs. */}
-          <TaskStats tasks={tasks} />
-          <TaskList tasks={tasks} onToggle={toggleTask} onDelete={deleteTask} />
+          <TaskStats stats={stats} />
+          <TaskList tasks={visibleTasks} onToggle={toggleTask} onDelete={deleteTask} />
         </>
       )}
     </section>

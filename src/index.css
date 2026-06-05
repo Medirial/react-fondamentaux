@@ -218,3 +218,31 @@ h2 {
 .task-detail .btn {
   margin-right: 8px;
 }
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filters input {
+  font: inherit;
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #9aa5b1;
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+/* Le filtre actif doit se lire au premier regard, sinon l'utilisateur croit que la
+   liste est incomplete alors qu'elle est simplement filtree. */
+.filter-active {
+  background-color: #1f2933;
+  border-color: #1f2933;
+  color: #ffffff;
+}
+
+.filter-active:hover {
+  background-color: #323f4b;
+}

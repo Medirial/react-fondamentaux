@@ -1284,3 +1284,80 @@ case 'task/rename':
 
 Deux informations sont necessaires, le payload devient donc un objet. C'est la convention
 habituelle des que l'action porte plus d'une valeur.
+
+
+## 17 Memoisation avec useMemo et useCallback
+
+### Le probleme
+
+La page des taches gagne un filtre par statut et une recherche textuelle. Le filtrage est
+recalcule a chaque rendu, y compris ceux declenches par autre chose que les taches. Par ailleurs,
+chaque rendu du fournisseur recree les fonctions `addTask`, `toggleTask` et `deleteTask` ainsi que
+l'objet de valeur du contexte, ce qui fait re-rendre tous les consommateurs sans raison.
+
+### Le principe
+
+`useMemo` conserve le resultat d'un calcul tant que ses dependances ne changent pas.
+`useCallback` fait la meme chose pour une reference de fonction. Dans les deux cas le gain n'est
+pas dans l'evitement du calcul seul: il est aussi dans la stabilite de la reference retournee,
+qui permet a `React.memo` d'eviter le rendu d'un enfant.
+
+Ces trois outils ne fonctionnent qu'ensemble. Un `React.memo` sur un composant qui recoit une
+fonction recreee a chaque rendu ne sert a rien, puisque la prop change a chaque fois.
+
+### Dans le projet
+
+`src/pages/TasksPage.jsx` ajoute deux etats locaux, `filter` et `search`, puis
+memoise le resultat combine:
+
+```jsx
+const visibleTasks = useMemo(() => {
+  const needle = search.trim().toLowerCase()
+
+  return tasks.filter((task) => {
+    if (filter === 'todo' && task.done) return false
+    if (filter === 'done' && !task.done) return false
+    return task.title.toLowerCase().includes(needle)
+  })
+}, [tasks, filter, search])
+```
+
+L'objet `stats` est memoise sur `[tasks]`, ce qui lui donne une reference stable et evite un
+rendu inutile de `TaskStats`, devenu purement descriptif puisqu'il ne calcule plus rien.
+
+`src/context/TasksContext.jsx` enveloppe les trois emetteurs d'actions dans
+`useCallback` avec un tableau vide, `dispatch` etant garanti stable par React, puis memoise
+l'objet `value` du fournisseur. Sans ce dernier `useMemo`, l'objet serait recree a chaque rendu et
+tous les consommateurs se re-rendraient meme sans changement.
+
+`src/components/TaskItem.jsx` est exporte via `export default React.memo(TaskItem)`,
+ce qui donne enfin un effet reel a la stabilite des callbacks. `src/index.css` recoit `.filters`,
+`.filters input` et `.filter-active`, ce dernier signalant le filtre en cours pour eviter de faire
+croire a une liste incomplete.
+
+Le commentaire du code le rappelle: sur trois taches, cette memoisation ne sert a rien. Elle est
+posee ici parce que le raisonnement est identique a toutes les tailles de liste.
+
+### Piege courant
+
+Memoiser par defaut est contre-productif. Chaque `useMemo` occupe de la memoire, ajoute une liste
+de dependances a maintenir et rend le code moins direct, pour un gain nul sur un calcul trivial.
+
+Une dependance oubliee produit une valeur perimee et silencieuse. Retirer `search` du tableau
+ci-dessus figerait la liste sur la premiere recherche saisie, sans aucune erreur.
+
+### Exercice
+
+Trier les taches visibles en placant celles a faire en premier, sans ajouter de second `useMemo`.
+
+Solution.
+
+```jsx
+return tasks
+  .filter((task) => { ... })
+  .sort((a, b) => Number(a.done) - Number(b.done))
+```
+
+Le tri s'ajoute a l'interieur du `useMemo` existant, dont les dependances couvrent deja tous les
+cas. Il s'applique au tableau produit par `filter`, jamais a `tasks`, car `sort` modifie le
+tableau sur lequel il opere.

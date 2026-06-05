@@ -1318,3 +1318,90 @@ In the provider, `function clearDone() { dispatch({ type: 'task/clearDone' }) }`
 value object. No payload is needed, because the action carries no information beyond its own
 name. The whole rule lives in the reducer, so it can be tested by calling
 `tasksReducer(someState, { type: 'task/clearDone' })` with no React involved.
+
+
+## 17 Memoization with useMemo and useCallback
+
+### The problem
+
+Adding a status filter and a search field means recomputing a filtered list on every render,
+including renders triggered by something unrelated. At the same time, every render of the
+provider creates brand new `addTask`, `toggleTask` and `deleteTask` functions and a brand new
+context object, so every consumer re-renders even when the data is identical.
+
+### The idea
+
+`useMemo` caches the result of a computation and recomputes it only when its dependencies
+change. `useCallback` does the same for a function reference. `React.memo` wraps a component so
+it skips rendering when its props are unchanged by reference. The three work together, since
+`React.memo` on a row is useless if the callbacks passed to it are recreated every time.
+
+### In this project
+
+`src/pages/TasksPage.jsx` adds two local states, `filter` and `search`, driven by
+three buttons and a controlled input inside a `<div className="filters">`.
+
+```js
+const visibleTasks = useMemo(() => {
+  const needle = search.trim().toLowerCase()
+
+  return tasks.filter((task) => {
+    if (filter === 'todo' && task.done) return false
+    if (filter === 'done' && !task.done) return false
+    return task.title.toLowerCase().includes(needle)
+  })
+}, [tasks, filter, search])
+```
+
+A second memo builds the stats object, `{ total, done }`, with `[tasks]` as its dependency, and
+`TaskStats` stops computing anything and simply derives `remaining` from what it receives.
+
+`src/context/TasksContext.jsx` wraps the three actions in `useCallback` with empty dependency
+arrays, which is possible because `dispatch` is guaranteed stable by React. The value object is
+memoised too:
+
+```js
+const value = useMemo(
+  () => ({ tasks: state.tasks, isLoading: state.isLoading, error: state.error, addTask, toggleTask, deleteTask }),
+  [state, addTask, toggleTask, deleteTask],
+)
+```
+
+Without it, the provider would hand a new object to every consumer on each render.
+
+`src/components/TaskItem.jsx` is exported as `React.memo(TaskItem)`, which makes the stable
+callbacks pay off. `src/index.css` gains `.filters`, `.filters input` and `.filter-active`.
+
+### Common mistake
+
+Memoizing everything by reflex. Each `useMemo` adds a dependency array to keep correct and
+keeps a value alive in memory. On a list of three items the comparison costs more than the
+computation it avoids, and the code says so: the memos are here because the list will grow.
+
+The opposite mistake is `React.memo` on a component receiving an inline arrow function or a
+freshly built object as a prop: the reference differs every render, so the comparison always
+fails and the wrapper only adds overhead.
+
+### Exercise
+
+Add a sort order, most recent first or alphabetical, without recomputing the sort on every
+keystroke in the search field.
+
+Solution.
+
+Extend the existing memo rather than adding a second one:
+
+```js
+const visibleTasks = useMemo(() => {
+  const needle = search.trim().toLowerCase()
+  const filtered = tasks.filter(/* same predicate */)
+
+  return sort === 'alpha'
+    ? [...filtered].sort((a, b) => a.title.localeCompare(b.title))
+    : filtered
+}, [tasks, filter, search, sort])
+```
+
+The copy before `sort` is essential, since `sort` mutates the array in place. The memo still
+recomputes when the search text changes, which is unavoidable since the result depends on it,
+but it no longer recomputes when an unrelated render occurs.
