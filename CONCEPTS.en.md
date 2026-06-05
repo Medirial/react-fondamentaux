@@ -1238,3 +1238,83 @@ then in `App.jsx`, read it with `const { taskCount } = useContext(TasksContext)`
 `<span className="nav-count">{taskCount}</span>` next to the Taches link. `App` is inside the
 provider, since `main.jsx` wraps it, so the read is legal. This is the concrete gain of the
 step: the header gets the number without a single new prop anywhere.
+
+
+## 16 Structured state with useReducer
+
+### The problem
+
+Three of the provider's four state variables describe the same thing: loading started,
+loading succeeded, loading failed. Each transition means calling two or three setters in the
+right order, and nothing in the code says which combinations are legal. An error with a
+spinner still turning is one forgotten call away.
+
+### The idea
+
+`useReducer` replaces scattered setters with one function that receives the current state and
+an action, and returns the next state. The component no longer describes how the state changes,
+it dispatches an action describing what happened.
+
+The reducer must be pure: same arguments, same result, no side effects. No `fetch`, no
+`localStorage`, no randomness. That purity is what makes the transitions readable and
+replayable, and it is what allows testing the whole state logic without rendering anything.
+
+### In this project
+
+`src/context/tasksReducer.js` is created:
+
+```js
+export const initialTasksState = { tasks: [], isLoading: false, error: null }
+```
+
+`tasksReducer(state, action)` handles six cases. `load/start` sets `isLoading` true and clears
+the error, `load/success` stores `action.payload` in `tasks` and stops the loading,
+`load/error` stores the message and stops the loading. `task/add` appends
+`{ id: Date.now(), title: action.payload, done: false }`, `task/toggle` flips `done` for the
+matching id, `task/delete` filters it out. The `default` case returns the state unchanged
+rather than throwing, because an unknown action must not break the user interface.
+
+The file notes an honest compromise: `Date.now()` is not strictly pure. In a production
+application the identifier would be created by the caller and passed in `action.payload`.
+
+`src/context/TasksContext.jsx` replaces three of the four `useState` calls:
+
+```js
+const [state, dispatch] = useReducer(tasksReducer, initialTasksState)
+const [isLoaded, setIsLoaded] = useState(false)
+```
+
+`isLoaded` stays a `useState` on purpose. It describes the persistence lifecycle, not the data
+being displayed, and folding it into the reducer would blur the reducer's role.
+
+The effects now dispatch: `{ type: 'load/start' }` before the request, `load/success` with the
+mapped items, `load/error` with the message. The three action functions become one line each.
+The context value keeps exactly the same shape as at step 15, so no page and no presentation
+component needs a change.
+
+### Common mistake
+
+Mutating the state inside the reducer. Writing `state.tasks.push(...)` and returning `state`
+returns the same reference, so React sees no change and nothing renders. Every case here
+returns `{ ...state, ... }` with new arrays produced by `map`, `filter` or spread.
+
+Putting a `fetch` inside the reducer is the other temptation. The reducer would then produce a
+different result for the same input, and would run twice under StrictMode.
+
+### Exercise
+
+Add an action that clears every finished task, and expose it through the context.
+
+Solution.
+
+In the reducer:
+
+```js
+case 'task/clearDone':
+  return { ...state, tasks: state.tasks.filter((task) => !task.done) }
+```
+
+In the provider, `function clearDone() { dispatch({ type: 'task/clearDone' }) }`, added to the
+value object. No payload is needed, because the action carries no information beyond its own
+name. The whole rule lives in the reducer, so it can be tested by calling
+`tasksReducer(someState, { type: 'task/clearDone' })` with no React involved.

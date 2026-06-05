@@ -1199,3 +1199,88 @@ return (
 
 La valeur est derivee de `tasks`, elle ne doit surtout pas devenir un etat supplementaire. Un
 `useState` en parallele exigerait une synchronisation manuelle a chaque modification.
+
+
+## 16 Etat structure avec useReducer
+
+### Le probleme
+
+Le fournisseur declare trois `useState` etroitement lies. Un chargement reussi doit poser les
+taches et remettre `isLoading` a faux, un echec doit poser l'erreur et faire la meme chose. La
+logique se disperse en appels de setters dont l'ordre et l'exhaustivite reposent sur la vigilance
+de celui qui ecrit le code.
+
+### Le principe
+
+`useReducer` remplace plusieurs etats lies par un objet unique et un point d'entree unique. On ne
+decrit plus comment modifier l'etat, on decrit ce qui vient de se passer sous forme d'action, et
+une fonction reducer decide de l'etat qui en decoule.
+
+Le reducer est une fonction pure: memes arguments, meme resultat, aucun effet de bord. Pas de
+`fetch`, pas de `localStorage`. Cette purete rend les transitions lisibles, testables sans React
+et rejouables a l'identique.
+
+### Dans le projet
+
+`src/context/tasksReducer.js` exporte l'etat initial et le reducer. Six cas sont
+traites, avec une convention de nommage par domaine et intention:
+
+```js
+case 'load/success':
+  return { ...state, tasks: action.payload, isLoading: false }
+
+case 'task/toggle':
+  return {
+    ...state,
+    tasks: state.tasks.map((task) =>
+      task.id === action.payload ? { ...task, done: !task.done } : task,
+    ),
+  }
+```
+
+Le cas `default` retourne l'etat inchange plutot que de lever une erreur: une action inconnue ne
+doit pas casser l'interface de l'utilisateur. Le commentaire du fichier note honnetement que
+`Date.now()` dans `task/add` n'est pas pur, et que dans une vraie application l'identifiant
+serait fabrique par l'appelant et transmis dans `action.payload`.
+
+`src/context/TasksContext.jsx` remplace ces trois etats par un seul appel:
+
+```jsx
+const [state, dispatch] = useReducer(tasksReducer, initialTasksState)
+```
+
+Les effets emettent des actions au lieu d'appeler des setters, et `addTask`, `toggleTask` et
+`deleteTask` ne calculent plus rien, elles annoncent une intention. `isLoaded` reste en
+`useState` car il decrit le cycle de vie de la persistance, pas les donnees affichees.
+
+La forme de la valeur exposee est identique a l'etape 15, ce qui permet de ne modifier ni les
+pages ni les composants d'affichage.
+
+### Piege courant
+
+Muter l'etat dans un reducer annule tout le benefice de l'exercice. Ecrire
+`state.tasks.push(...)` puis retourner `state` conserve la meme reference, et React n'affiche
+rien de nouveau. Chaque cas doit produire un nouvel objet, d'ou les `...state` systematiques.
+
+Faire un appel reseau dans le reducer est l'autre tentation. La fonction serait alors appelee
+deux fois en mode strict avec des consequences visibles, et deviendrait impossible a tester
+isolement.
+
+### Exercice
+
+Ajouter une action `task/rename` qui change le titre d'une tache.
+
+Solution.
+
+```js
+case 'task/rename':
+  return {
+    ...state,
+    tasks: state.tasks.map((task) =>
+      task.id === action.payload.id ? { ...task, title: action.payload.title } : task,
+    ),
+  }
+```
+
+Deux informations sont necessaires, le payload devient donc un objet. C'est la convention
+habituelle des que l'action porte plus d'une valeur.

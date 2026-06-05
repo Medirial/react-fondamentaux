@@ -1,31 +1,27 @@
-import { createContext, useState, useEffect } from 'react'
-
-const initialTasks = [
-  { id: 1, title: 'Preparer la reunion', done: true },
-  { id: 2, title: 'Repondre aux mails', done: false },
-  { id: 3, title: 'Relire la specification', done: false },
-]
+import { createContext, useState, useEffect, useReducer } from 'react'
+import { tasksReducer, initialTasksState } from './tasksReducer.js'
 
 const STORAGE_KEY = 'tasks'
 const API_URL = 'https://jsonplaceholder.typicode.com/todos?_limit=5'
 
-// La valeur par defaut null n'est pas anodine: si un composant lit ce contexte sans
-// etre enveloppe par le fournisseur, il obtiendra null et l'erreur sera immediate
-// plutot que silencieuse.
 export const TasksContext = createContext(null)
 
 export function TasksProvider({ children }) {
-  const [tasks, setTasks] = useState(initialTasks)
+  // Trois useState lies entre eux deviennent un seul etat et un seul point d'entree.
+  // On ne se demande plus dans quel ordre appeler les setters: une action decrit ce
+  // qui s'est passe, le reducer decide de l'etat qui en decoule.
+  const [state, dispatch] = useReducer(tasksReducer, initialTasksState)
+
+  // isLoaded reste en useState: il ne decrit pas les donnees affichees mais le
+  // cycle de vie de la persistance. Le melanger au reducer brouillerait son role.
   const [isLoaded, setIsLoaded] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState(null)
 
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY)
 
     if (stored !== null) {
       try {
-        setTasks(JSON.parse(stored))
+        dispatch({ type: 'load/success', payload: JSON.parse(stored) })
         setIsLoaded(true)
         return
       } catch (parseError) {
@@ -33,7 +29,7 @@ export function TasksProvider({ children }) {
       }
     }
 
-    setIsLoading(true)
+    dispatch({ type: 'load/start' })
 
     fetch(API_URL)
       .then((response) => {
@@ -44,19 +40,19 @@ export function TasksProvider({ children }) {
         return response.json()
       })
       .then((items) => {
-        setTasks(
-          items.map((item) => ({
+        dispatch({
+          type: 'load/success',
+          payload: items.map((item) => ({
             id: item.id,
             title: item.title,
             done: item.completed,
           })),
-        )
+        })
       })
       .catch((fetchError) => {
-        setError(fetchError.message)
+        dispatch({ type: 'load/error', payload: fetchError.message })
       })
       .finally(() => {
-        setIsLoading(false)
         setIsLoaded(true)
       })
   }, [])
@@ -66,28 +62,35 @@ export function TasksProvider({ children }) {
       return
     }
 
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
-  }, [tasks, isLoaded])
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks))
+  }, [state.tasks, isLoaded])
+
+  // Ces trois fonctions ne calculent plus rien, elles annoncent une intention.
+  // Toute la logique de transformation a migre dans le reducer.
+  function addTask(title) {
+    dispatch({ type: 'task/add', payload: title })
+  }
 
   function toggleTask(id) {
-    setTasks(
-      tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
-    )
+    dispatch({ type: 'task/toggle', payload: id })
   }
 
   function deleteTask(id) {
-    setTasks(tasks.filter((task) => task.id !== id))
+    dispatch({ type: 'task/delete', payload: id })
   }
 
-  function addTask(title) {
-    setTasks([...tasks, { id: Date.now(), title, done: false }])
-  }
-
-  // On expose volontairement isLoaded nulle part: c'est un detail interne de la
-  // persistance, aucune page n'a besoin de le connaitre.
+  // La forme de la valeur exposee est identique a l'etape precedente. C'est voulu:
+  // aucune page, aucun composant d'affichage n'a besoin d'etre modifie.
   return (
     <TasksContext.Provider
-      value={{ tasks, isLoading, error, addTask, toggleTask, deleteTask }}
+      value={{
+        tasks: state.tasks,
+        isLoading: state.isLoading,
+        error: state.error,
+        addTask,
+        toggleTask,
+        deleteTask,
+      }}
     >
       {children}
     </TasksContext.Provider>
