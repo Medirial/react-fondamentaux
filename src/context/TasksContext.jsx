@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useReducer } from 'react'
+import { createContext, useState, useEffect, useReducer, useCallback, useMemo } from 'react'
 import { tasksReducer, initialTasksState } from './tasksReducer.js'
 
 const STORAGE_KEY = 'tasks'
@@ -65,34 +65,34 @@ export function TasksProvider({ children }) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks))
   }, [state.tasks, isLoaded])
 
-  // Ces trois fonctions ne calculent plus rien, elles annoncent une intention.
-  // Toute la logique de transformation a migre dans le reducer.
-  function addTask(title) {
+  // dispatch est garanti stable par React, donc ces fonctions n'ont aucune dependance
+  // et gardent la meme reference pour toute la duree de vie de l'application. C'est
+  // ce qui donne un effet reel au React.memo pose sur TaskItem.
+  const addTask = useCallback((title) => {
     dispatch({ type: 'task/add', payload: title })
-  }
+  }, [])
 
-  function toggleTask(id) {
+  const toggleTask = useCallback((id) => {
     dispatch({ type: 'task/toggle', payload: id })
-  }
+  }, [])
 
-  function deleteTask(id) {
+  const deleteTask = useCallback((id) => {
     dispatch({ type: 'task/delete', payload: id })
-  }
+  }, [])
 
-  // La forme de la valeur exposee est identique a l'etape precedente. C'est voulu:
-  // aucune page, aucun composant d'affichage n'a besoin d'etre modifie.
-  return (
-    <TasksContext.Provider
-      value={{
-        tasks: state.tasks,
-        isLoading: state.isLoading,
-        error: state.error,
-        addTask,
-        toggleTask,
-        deleteTask,
-      }}
-    >
-      {children}
-    </TasksContext.Provider>
+  // Sans ce useMemo, l'objet passe au Provider serait recree a chaque rendu et tous
+  // les consommateurs du contexte se re-rendraient, y compris quand rien n'a bouge.
+  const value = useMemo(
+    () => ({
+      tasks: state.tasks,
+      isLoading: state.isLoading,
+      error: state.error,
+      addTask,
+      toggleTask,
+      deleteTask,
+    }),
+    [state, addTask, toggleTask, deleteTask],
   )
+
+  return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>
 }

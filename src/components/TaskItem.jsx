@@ -1,3 +1,4 @@
+import React from 'react'
 import { Link } from 'react-router-dom'
 import Button from './Button.jsx'
 
@@ -38,4 +39,7 @@ function TaskItem({ id, title, done = false, onToggle, onDelete }) {
   )
 }
 
-export default TaskItem
+// React.memo evite de re-rendre une ligne dont les props n'ont pas change. Cela ne
+// fonctionne que si onToggle et onDelete gardent la meme reference d'un rendu a
+// l'autre, d'ou les useCallback poses dans le fournisseur de contexte.
+export default React.memo(TaskItem)
