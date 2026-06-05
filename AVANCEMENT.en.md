@@ -20,4 +20,4 @@ exercise completed.
 - [x] step-15-usecontext : moves the task state into TasksProvider and removes the prop chain
 - [x] step-16-usereducer : centralises the state transitions in a pure tasksReducer driven by actions
 - [x] step-17-usememo-usecallback : memoises the filtered list, the stats and the context value, and wraps TaskItem in React.memo
-- [ ] step-18-custom-hook : extracts useTasks and useDocumentTitle and uses them in every page
+- [x] step-18-custom-hook : extracts useTasks and useDocumentTitle and uses them in every page

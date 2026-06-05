@@ -1,12 +1,16 @@
-import { useContext, useState, useMemo } from 'react'
-import { TasksContext } from '../context/TasksContext.jsx'
+import { useState, useMemo } from 'react'
+import { useTasks } from '../hooks/useTasks.js'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import AddTaskForm from '../components/AddTaskForm.jsx'
 import TaskList from '../components/TaskList.jsx'
 import TaskStats from '../components/TaskStats.jsx'
 
 function TasksPage() {
-  const { tasks, isLoading, error, addTask, toggleTask, deleteTask } =
-    useContext(TasksContext)
+  // L'appel au contexte a disparu du composant. Le jour ou la source des donnees
+  // change, seul useTasks est a reecrire, pas les pages qui s'en servent.
+  const { tasks, isLoading, error, addTask, toggleTask, deleteTask } = useTasks()
+
+  useDocumentTitle('Mes taches')
 
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')

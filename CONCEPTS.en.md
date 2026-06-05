@@ -1405,3 +1405,90 @@ const visibleTasks = useMemo(() => {
 The copy before `sort` is essential, since `sort` mutates the array in place. The memo still
 recomputes when the search text changes, which is unavoidable since the result depends on it,
 but it no longer recomputes when an unrelated render occurs.
+
+
+## 18 Custom hooks
+
+### The problem
+
+Every page that needs tasks repeats the same two lines: import the context and call
+`useContext`, hoping the provider is somewhere above. Nothing checks that hope, and the day the
+data source changes every page has to be edited.
+
+### The idea
+
+A custom hook is an ordinary function that calls other hooks. The only requirement is a name
+starting with `use`, which lets tooling check the rules of hooks inside it. Two uses appear
+here: wrapping a context access to add a guard, and encapsulating an effect and its cleanup.
+
+### In this project
+
+`src/hooks/useTasks.js` reads the context and refuses to return null.
+
+```js
+export function useTasks() {
+  const context = useContext(TasksContext)
+  if (context === null) {
+    throw new Error('useTasks doit etre utilise a l interieur de TasksProvider')
+  }
+  return context
+}
+```
+
+Without that guard, a missing provider would surface much later as a cryptic message about
+destructuring a property of null. `src/hooks/useDocumentTitle.js` is the second:
+
+```js
+export function useDocumentTitle(title) {
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = title
+    return () => {
+      document.title = previousTitle
+    }
+  }, [title])
+}
+```
+
+React runs the returned function before the next effect and on unmount, so leaving a page
+restores the title it found. `TasksPage.jsx` and `TaskDetailPage.jsx` swap `useContext` for
+`useTasks()`, and all five pages call `useDocumentTitle`, the detail page passing the task title
+or `'Tache introuvable'`. That call sits before the early return, since a hook never sits behind
+a condition. `NotFoundPage` needs it as much as the others: without it the tab would keep the
+title of the page left behind, and a mistyped address would show no sign of being wrong.
+
+The finished application runs with `npm run dev`, builds with `npm run build`, persists tasks in
+`localStorage`, seeds itself from the API on first launch, and declares five routes.
+
+### Common mistake
+
+Calling a custom hook outside a component, in an event handler for instance. A hook is only
+valid at the top level of a component or of another hook, and `use` is a naming convention, not
+a mechanism, so the call compiles and fails at runtime.
+
+### Exercise
+
+Write a `useLocalStorage(key, initialValue)` hook returning a state pair that persists itself.
+
+Solution.
+
+```js
+export function useLocalStorage(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    const stored = window.localStorage.getItem(key)
+    try {
+      return stored === null ? initialValue : JSON.parse(stored)
+    } catch (error) {
+      return initialValue
+    }
+  })
+
+  useEffect(() => {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  }, [key, value])
+  return [value, setValue]
+}
+```
+
+The lazy initialiser reads the store once before the first render, removing the need for the
+`isLoaded` flag used since step 09, and the signature mirrors `useState` exactly.

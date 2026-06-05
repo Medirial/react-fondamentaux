@@ -1361,3 +1361,89 @@ return tasks
 Le tri s'ajoute a l'interieur du `useMemo` existant, dont les dependances couvrent deja tous les
 cas. Il s'applique au tableau produit par `filter`, jamais a `tasks`, car `sort` modifie le
 tableau sur lequel il opere.
+
+
+## 18 Hooks personnalises
+
+### Le probleme
+
+Deux pages repetent la meme paire de lignes: importer `TasksContext`, appeler `useContext`. Si la
+source des donnees change, chaque page est a reecrire, et aucune ne verifie que le fournisseur est
+present. Le titre de l'onglet reste identique partout, et le corriger demanderait le meme
+`useEffect` recopie dans les cinq pages.
+
+### Le principe
+
+Un hook personnalise est une fonction ordinaire qui appelle d'autres hooks. Son nom doit commencer
+par `use`, ce qui permet aux outils de verifier les regles des hooks. Ce que l'on extrait n'est
+pas de l'affichage mais un comportement.
+
+### Dans le projet
+
+`src/hooks/useTasks.js` encapsule l'acces au contexte et ajoute un garde-fou:
+
+```js
+export function useTasks() {
+  const context = useContext(TasksContext)
+
+  if (context === null) {
+    throw new Error('useTasks doit etre utilise a l interieur de TasksProvider')
+  }
+  return context
+}
+```
+
+Sans ce controle, un oubli de `TasksProvider` se manifesterait plus loin par une erreur sur `null`.
+
+`src/hooks/useDocumentTitle.js` extrait un effet de bord sur le document:
+
+```js
+useEffect(() => {
+  const previousTitle = document.title
+  document.title = title
+
+  return () => {
+    document.title = previousTitle
+  }
+}, [title])
+```
+
+La fonction de nettoyage restaure l'ancien titre au demontage. `TasksPage` et `TaskDetailPage`
+remplacent leur `useContext` par `useTasks()`, et les cinq pages appellent `useDocumentTitle`, la
+page de detail passant le titre de la tache courante ou `'Tache introuvable'`. `NotFoundPage` en a
+particulierement besoin: sans cet appel, l'onglet garderait le titre de la page precedente et
+l'utilisateur arrive sur une adresse erronee croirait n'avoir jamais quitte l'endroit ou il etait.
+
+### Piege courant
+
+Dans `TaskDetailPage`, l'appel a `useDocumentTitle` precede le retour anticipe du cas Tache
+introuvable. Un hook place derriere une condition changerait l'ordre des appels d'un rendu a
+l'autre, ce que React interdit: il identifie chaque hook par sa position.
+
+Un hook personnalise ne partage par ailleurs aucun etat entre ses appelants: deux composants qui
+l'appellent obtiennent deux etats independants. Pour partager, il faut un contexte, ce que
+`useTasks` fait ici en s'appuyant sur `TasksProvider`.
+
+### Exercice
+
+Ecrire un hook `useLocalStorage(key, initialValue)` exposant une valeur persistante et son setter,
+avec la meme interface que `useState`.
+
+Solution.
+
+```js
+export function useLocalStorage(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    const stored = window.localStorage.getItem(key)
+    return stored === null ? initialValue : JSON.parse(stored)
+  })
+
+  useEffect(() => {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  }, [key, value])
+  return [value, setValue]
+}
+```
+
+La fonction d'initialisation paresseuse n'est executee qu'au premier rendu, ce qui evite un acces
+a `localStorage` a chaque rendu et rend inutile le drapeau `isLoaded` des etapes precedentes.
